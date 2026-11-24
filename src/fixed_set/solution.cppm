@@ -1,10 +1,13 @@
 module;
 
-#include <cassert>
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <functional>
 #include <iostream>
+#include <iterator>
+#include <numeric>
 #include <optional>
 #include <print>
 #include <random>
@@ -17,108 +20,137 @@ export module fixed_set;
 namespace cpp_contests {
 namespace {
 
-constexpr uint64_t kP = 2'000'000'011;
+constexpr std::uint64_t kPrime = 2'000'000'011;
+constexpr std::uint64_t kSpaceFactor = 4;
 
 class HashFunction {
-public:
-  // NOLINTBEGIN(misc-non-private-member-variables-in-classes)
-  uint64_t kp = kP;
-  uint64_t a = 1;
-  uint64_t b = 0;
-  uint64_t n = 0;
-  // NOLINTEND(misc-non-private-member-variables-in-classes)
+private:
+  std::uint64_t modulus_;
+  std::uint64_t multiplier_;
+  std::uint64_t increment_;
 
-  HashFunction() = default;
+public:
+  // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+  HashFunction(std::uint64_t modulus, std::uint64_t multiplier, std::uint64_t increment)
+      : modulus_(modulus), multiplier_(multiplier), increment_(increment) {}
+
   auto operator()(int item) const -> std::size_t {
-    constexpr int64_t offset = 1'000'000'000;
-    return ((a * (static_cast<int64_t>(item) + offset)) + b) % kp % n;
+    auto residue = static_cast<std::int64_t>(item);
+    if (residue < 0) {
+      residue += static_cast<std::int64_t>(modulus_);
+    }
+    return ((multiplier_ * static_cast<std::uint64_t>(residue)) + increment_) % modulus_;
   }
 };
 
-struct Bucket {
-  std::vector<std::optional<int>> items;
-  HashFunction hash;
+template <typename Generator, typename Predicate>
+auto find_hash(Generator generate, Predicate accepts) -> HashFunction {
+  for (;;) {
+    auto hash = generate();
+    if (accepts(hash)) {
+      return hash;
+    }
+  }
+}
+
+template <typename Insert>
+auto distribute_keys(std::span<const int> keys, const HashFunction &hash, std::size_t bucket_count, Insert insert)
+    -> bool {
+  // Insertion changes the table, so this is not a pure predicate for all_of.
+  // NOLINTNEXTLINE(readability-use-anyofallof)
+  for (const int key : keys) {
+    if (!insert(hash(key) % bucket_count, key)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+class SecondaryTable {
+private:
+  std::vector<std::optional<int>> items_;
+  HashFunction hash_{kPrime, 1, 0};
+
+public:
+  template <typename Generator> auto initialize(std::span<const int> keys, Generator generate) -> void {
+    std::vector<std::optional<int>> items;
+    auto size = keys.size() * keys.size();
+    auto insert = [&](std::size_t idx, int key) -> bool {
+      if (items[idx].has_value()) {
+        return false;
+      }
+      items[idx] = key;
+      return true;
+    };
+    hash_ = find_hash(generate, [&](const HashFunction &hash) -> bool {
+      items.assign(size, std::nullopt);
+      return distribute_keys(keys, hash, items.size(), insert);
+    });
+    items_ = std::move(items);
+  }
+
+  [[nodiscard]] auto contains(int number) const -> bool {
+    if (items_.empty()) {
+      return false;
+    }
+    const auto &item = items_[hash_(number) % items_.size()];
+    return item == number;
+  }
 };
+
+auto sum_squared_bucket_sizes(std::span<const std::vector<int>> buckets) -> std::uint64_t {
+  return std::transform_reduce(buckets.begin(), buckets.end(), std::uint64_t{0}, std::plus{},
+                               [](const auto &bucket) -> std::uint64_t {
+                                 auto size = static_cast<std::uint64_t>(bucket.size());
+                                 return size * size;
+                               });
+}
 
 class FixedSet {
 private:
-  std::vector<Bucket> buckets_;
-  HashFunction hash_;
+  std::vector<SecondaryTable> tables_;
+  HashFunction hash_{kPrime, 1, 0};
   std::mt19937_64 engine_;
-  std::uniform_int_distribution<uint32_t> a_dist_ = std::uniform_int_distribution<uint32_t>(1, kP - 1);
-  std::uniform_int_distribution<uint32_t> b_dist_ = std::uniform_int_distribution<uint32_t>(0, kP - 1);
+  std::uniform_int_distribution<std::uint32_t> a_dist_ = std::uniform_int_distribution<std::uint32_t>(1, kPrime - 1);
+  std::uniform_int_distribution<std::uint32_t> b_dist_ = std::uniform_int_distribution<std::uint32_t>(0, kPrime - 1);
 
-  auto try_initialize(std::vector<int> const &numbers) -> bool {
-    auto n_len = numbers.size();
-    auto ac = a_dist_(engine_);
-    auto bc = b_dist_(engine_);
+  auto random_hash() -> HashFunction { return {kPrime, a_dist_(engine_), b_dist_(engine_)}; }
 
-    hash_.n = n_len;
-    hash_.a = ac;
-    hash_.b = bc;
-    buckets_.clear();
-    buckets_.resize(n_len);
+  static auto try_initialize(const std::vector<int> &keys, const HashFunction &hash,
+                             std::vector<std::vector<int>> &buckets) -> bool {
+    auto n_len = keys.size();
+    buckets.clear();
+    buckets.resize(n_len);
 
-    for (auto number : numbers) {
-      buckets_[hash_(number)].items.emplace_back(number);
-    }
+    distribute_keys(keys, hash, buckets.size(), [&](std::size_t idx, int key) -> bool {
+      buckets[idx].push_back(key);
+      return true;
+    });
 
-    std::size_t count = 0;
-    for (auto &&bucket : buckets_) {
-      count += bucket.items.size() * bucket.items.size();
-    }
-
-    return count <= 4 * n_len;
-  }
-
-  auto try_initialize_bucket(Bucket &bucket) -> bool {
-    auto n_len = bucket.items.size();
-    auto ac = a_dist_(engine_);
-    auto bc = b_dist_(engine_);
-
-    bucket.hash.n = n_len * n_len;
-    bucket.hash.a = ac;
-    bucket.hash.b = bc;
-
-    auto nums = bucket.items;
-    bucket.items.clear();
-    bucket.items.resize(n_len * n_len);
-
-    for (auto number : nums) {
-      assert(number.has_value());
-      auto idx = bucket.hash(number.value());
-      if (bucket.items[idx].has_value()) {
-        bucket.items = std::move(nums);
-        return false;
-      }
-      bucket.items[idx] = number;
-    }
-    return true;
+    return sum_squared_bucket_sizes(buckets) <= kSpaceFactor * n_len;
   }
 
 public:
   // NOLINTNEXTLINE(bugprone-random-generator-seed, cert-msc32-c, cert-msc51-cpp)
   FixedSet() = default;
-  auto initialize(std::vector<int> const &numbers) -> void {
-    while (!try_initialize(numbers)) {
-    }
-    for (auto &&bucket : buckets_) {
-      while (!try_initialize_bucket(bucket)) {
-      }
+
+  auto initialize(const std::vector<int> &keys) -> void {
+    std::vector<std::vector<int>> buckets;
+    auto generate = [&] -> HashFunction { return random_hash(); };
+    hash_ = find_hash(generate, [&](const HashFunction &hash) -> bool { return try_initialize(keys, hash, buckets); });
+    std::vector<SecondaryTable>{}.swap(tables_);
+    tables_.resize(buckets.size());
+    for (std::size_t idx = 0; idx < buckets.size(); ++idx) {
+      tables_[idx].initialize(buckets[idx], generate);
     }
   }
+
   [[nodiscard]] auto contains(int number) const -> bool {
-    if (buckets_.empty()) {
+    if (tables_.empty()) {
       return false;
     }
 
-    auto &&bucket = buckets_[hash_(number)];
-    if (bucket.items.empty()) {
-      return false;
-    }
-    auto &&item = bucket.items[bucket.hash(number)];
-
-    return item.has_value() && item.value() == number;
+    return tables_[hash_(number) % tables_.size()].contains(number);
   }
 };
 
@@ -135,9 +167,8 @@ auto read_sequence() -> std::vector<int> {
 auto perform_requests(const std::vector<int> &requests, const FixedSet &set) -> std::vector<bool> {
   std::vector<bool> request_answers;
   request_answers.reserve(requests.size());
-  for (auto request : requests) {
-    request_answers.push_back(set.contains(request));
-  }
+  std::ranges::transform(requests, std::back_inserter(request_answers),
+                         [&](int request) -> bool { return set.contains(request); });
   return request_answers;
 }
 
@@ -148,10 +179,10 @@ auto print_requests_response(const std::vector<bool> &request_answers) -> void {
 }
 
 auto run([[maybe_unused]] std::span<char *> args) -> void {
-  auto numbers = read_sequence();
+  auto keys = read_sequence();
   auto requests = read_sequence();
   FixedSet set;
-  set.initialize(numbers);
+  set.initialize(keys);
   print_requests_response(perform_requests(requests, set));
 }
 
@@ -165,7 +196,7 @@ extern "C++" auto main(int argc, char **argv) -> int {
   std::cin.tie(nullptr);
   try {
     cpp_contests::run(std::span(argv, static_cast<std::size_t>(argc)));
-  } catch (std::exception const &e) {
+  } catch (const std::exception &e) {
     std::cerr << e.what() << "\n";
     return 1;
   }
