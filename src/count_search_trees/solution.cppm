@@ -22,7 +22,7 @@ using counter = uint16_t;
 using counters = std::vector<counter>;
 
 struct VectorHasher {
-  auto operator()(const counters& vec) const -> std::size_t {
+  auto operator()(const counters &vec) const -> std::size_t {
     auto constexpr hash_seed = 0x9e3779b9;
     auto constexpr hash_shift = 6U;
     std::size_t seed = vec.size();
@@ -41,7 +41,7 @@ auto arr_to_counts(std::span<int> const arr) -> counters {
 
   auto last = arr.front();
   std::size_t count = 0;
-  for (auto&& num : arr) {
+  for (auto &&num : arr) {
     if (num == last) {
       ++count;
     } else {
@@ -54,7 +54,7 @@ auto arr_to_counts(std::span<int> const arr) -> counters {
   return counts;
 }
 
-auto split(counters const& counts, std::size_t idx) -> std::pair<counters, counters> {
+auto split(counters const &counts, std::size_t idx) -> std::pair<counters, counters> {
   auto left = counters(counts.begin(), counts.begin() + static_cast<counters::difference_type>(idx));
 
   auto right_idx = idx + static_cast<std::size_t>(counts[idx] == 1);
@@ -66,7 +66,7 @@ auto split(counters const& counts, std::size_t idx) -> std::pair<counters, count
   return {left, right};
 }
 
-auto trees(counters const& counts, cache_type& cache) -> uint64_t { // NOLINT(misc-no-recursion)
+auto trees(counters const &counts, cache_type &cache) -> uint64_t { // NOLINT(misc-no-recursion)
   if (counts.size() <= 1) {
     return 1;
   }
@@ -91,7 +91,7 @@ auto solve(std::span<int> const arr) -> void {
   std::println("{}", trees(counts, cache));
 }
 
-auto run([[maybe_unused]] std::span<char*> args) -> void {
+auto run([[maybe_unused]] std::span<char *> args) -> void {
   std::size_t n_len = 0;
 
   std::cin >> n_len;
@@ -109,12 +109,12 @@ auto run([[maybe_unused]] std::span<char*> args) -> void {
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-extern "C++" auto main(int argc, char** argv) -> int {
+extern "C++" auto main(int argc, char **argv) -> int {
   std::ios_base::sync_with_stdio(false);
   std::cin.tie(nullptr);
   try {
     cpp_contests::run(std::span(argv, static_cast<std::size_t>(argc)));
-  } catch (std::exception const& e) {
+  } catch (std::exception const &e) {
     std::cerr << e.what() << "\n";
     return 1;
   }
