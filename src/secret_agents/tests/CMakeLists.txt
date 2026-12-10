@@ -1,0 +1,11 @@
+add_executable(secret_agents_tests)
+target_sources(secret_agents_tests PRIVATE test.cpp)
+
+target_link_libraries(secret_agents_tests PRIVATE utils)
+target_link_libraries(secret_agents_tests PRIVATE Boost::headers)
+add_dependencies(secret_agents_tests secret_agents_cli)
+
+target_allow_instrumentation(secret_agents_tests)
+target_allow_coding_standards(secret_agents_tests)
+
+add_tests(secret_agents_tests)
