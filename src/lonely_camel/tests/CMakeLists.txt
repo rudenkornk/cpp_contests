@@ -1,0 +1,11 @@
+add_executable(lonely_camel_tests)
+target_sources(lonely_camel_tests PRIVATE test.cpp)
+
+target_link_libraries(lonely_camel_tests PRIVATE utils)
+target_link_libraries(lonely_camel_tests PRIVATE Boost::headers)
+add_dependencies(lonely_camel_tests lonely_camel_cli)
+
+target_allow_instrumentation(lonely_camel_tests)
+target_allow_coding_standards(lonely_camel_tests)
+
+add_tests(lonely_camel_tests)
