@@ -1,0 +1,11 @@
+add_executable(postal_robot_tests)
+target_sources(postal_robot_tests PRIVATE test.cpp)
+
+target_link_libraries(postal_robot_tests PRIVATE utils)
+target_link_libraries(postal_robot_tests PRIVATE Boost::headers)
+add_dependencies(postal_robot_tests postal_robot_cli)
+
+target_allow_instrumentation(postal_robot_tests)
+target_allow_coding_standards(postal_robot_tests)
+
+add_tests(postal_robot_tests)
