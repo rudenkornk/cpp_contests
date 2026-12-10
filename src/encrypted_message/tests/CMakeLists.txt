@@ -1,0 +1,11 @@
+add_executable(encrypted_message_tests)
+target_sources(encrypted_message_tests PRIVATE test.cpp)
+
+target_link_libraries(encrypted_message_tests PRIVATE utils)
+target_link_libraries(encrypted_message_tests PRIVATE Boost::headers)
+add_dependencies(encrypted_message_tests encrypted_message_cli)
+
+target_allow_instrumentation(encrypted_message_tests)
+target_allow_coding_standards(encrypted_message_tests)
+
+add_tests(encrypted_message_tests)
