@@ -1,0 +1,11 @@
+add_executable(coin_board_tests)
+target_sources(coin_board_tests PRIVATE test.cpp)
+
+target_link_libraries(coin_board_tests PRIVATE utils)
+target_link_libraries(coin_board_tests PRIVATE Boost::headers)
+add_dependencies(coin_board_tests coin_board_cli)
+
+target_allow_instrumentation(coin_board_tests)
+target_allow_coding_standards(coin_board_tests)
+
+add_tests(coin_board_tests)
