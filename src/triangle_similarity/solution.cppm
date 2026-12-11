@@ -5,10 +5,13 @@ module;
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <functional>
 #include <iostream>
 #include <numeric>
 #include <print>
 #include <span>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 export module triangle_similarity;
@@ -18,7 +21,7 @@ namespace {
 
 using side = uint32_t;
 
-auto sort(side side_x, side side_y, side side_z) -> std::tuple<side, side, side> {
+[[nodiscard]] constexpr auto sort(side side_x, side side_y, side side_z) noexcept -> std::tuple<side, side, side> {
   if (side_x > side_y) {
     std::swap(side_x, side_y);
   }
@@ -32,12 +35,12 @@ auto sort(side side_x, side side_y, side side_z) -> std::tuple<side, side, side>
 }
 
 // NOLINTBEGIN(misc-non-private-member-variables-in-classes)
-struct Triangle {
+struct Triangle final {
   side x = 1;
   side y = 1;
   side z = 1;
 
-  Triangle(side side_x, side side_y, side side_z) {
+  constexpr Triangle(side side_x, side side_y, side side_z) noexcept {
     std::tie(x, y, z) = sort(side_x, side_y, side_z);
     auto gcd = std::gcd(std::gcd(x, y), z);
     x /= gcd;
@@ -50,7 +53,7 @@ struct Triangle {
 // NOLINTEND(misc-non-private-member-variables-in-classes)
 
 struct TriangleHash {
-  auto operator()(Triangle const &triangle) const -> std::size_t {
+  auto operator()(Triangle const &triangle) const noexcept -> std::size_t {
     auto constexpr prime = 0x9e3779b9;
     auto constexpr shift = 6U;
     auto seed = std::hash<side>{}(triangle.x);

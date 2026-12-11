@@ -23,7 +23,7 @@ namespace {
 constexpr std::uint64_t kPrime = 2'000'000'011;
 constexpr std::uint64_t kSpaceFactor = 4;
 
-class HashFunction {
+class HashFunction final {
 private:
   std::uint64_t modulus_;
   std::uint64_t multiplier_;
@@ -31,10 +31,10 @@ private:
 
 public:
   // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-  HashFunction(std::uint64_t modulus, std::uint64_t multiplier, std::uint64_t increment)
+  constexpr HashFunction(std::uint64_t modulus, std::uint64_t multiplier, std::uint64_t increment) noexcept
       : modulus_(modulus), multiplier_(multiplier), increment_(increment) {}
 
-  auto operator()(int item) const -> std::size_t {
+  [[nodiscard]] constexpr auto operator()(int item) const noexcept -> std::size_t {
     auto residue = static_cast<std::int64_t>(item);
     if (residue < 0) {
       residue += static_cast<std::int64_t>(modulus_);
@@ -44,7 +44,7 @@ public:
 };
 
 template <typename Generator, typename Predicate>
-auto find_hash(Generator generate, Predicate accepts) -> HashFunction {
+[[nodiscard]] auto find_hash(Generator generate, Predicate accepts) -> HashFunction {
   for (;;) {
     auto hash = generate();
     if (accepts(hash)) {
@@ -66,7 +66,7 @@ auto distribute_keys(std::span<const int> keys, const HashFunction &hash, std::s
   return true;
 }
 
-class SecondaryTable {
+class SecondaryTable final {
 private:
   std::vector<std::optional<int>> items_;
   HashFunction hash_{kPrime, 1, 0};
@@ -89,7 +89,7 @@ public:
     items_ = std::move(items);
   }
 
-  [[nodiscard]] auto contains(int number) const -> bool {
+  [[nodiscard]] constexpr auto contains(int number) const noexcept -> bool {
     if (items_.empty()) {
       return false;
     }
@@ -98,7 +98,8 @@ public:
   }
 };
 
-auto sum_squared_bucket_sizes(std::span<const std::vector<int>> buckets) -> std::uint64_t {
+[[nodiscard]] constexpr auto sum_squared_bucket_sizes(std::span<const std::vector<int>> buckets) noexcept
+    -> std::uint64_t {
   return std::transform_reduce(buckets.begin(), buckets.end(), std::uint64_t{0}, std::plus{},
                                [](const auto &bucket) -> std::uint64_t {
                                  auto size = static_cast<std::uint64_t>(bucket.size());
@@ -106,7 +107,7 @@ auto sum_squared_bucket_sizes(std::span<const std::vector<int>> buckets) -> std:
                                });
 }
 
-class FixedSet {
+class FixedSet final {
 private:
   std::vector<SecondaryTable> tables_;
   HashFunction hash_{kPrime, 1, 0};
@@ -145,7 +146,7 @@ public:
     }
   }
 
-  [[nodiscard]] auto contains(int number) const -> bool {
+  [[nodiscard]] auto contains(int number) const noexcept -> bool {
     if (tables_.empty()) {
       return false;
     }
@@ -164,7 +165,7 @@ auto read_sequence() -> std::vector<int> {
   return sequence;
 }
 
-auto perform_requests(const std::vector<int> &requests, const FixedSet &set) -> std::vector<bool> {
+[[nodiscard]] auto perform_requests(std::span<const int> requests, const FixedSet &set) -> std::vector<bool> {
   std::vector<bool> request_answers;
   request_answers.reserve(requests.size());
   std::ranges::transform(requests, std::back_inserter(request_answers),

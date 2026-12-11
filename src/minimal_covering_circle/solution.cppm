@@ -26,7 +26,7 @@ struct Bracket {
   bool starting;
 };
 
-auto max_r(std::span<Point const> coords) -> double {
+[[nodiscard]] auto max_r(std::span<Point const> coords) -> double {
   auto rads = std::vector<double>(coords.size());
   std::ranges::transform(coords, rads.begin(), [](Point const &point) -> double {
     return static_cast<double>((point.x * point.x) + (point.y * point.y));
@@ -35,7 +35,7 @@ auto max_r(std::span<Point const> coords) -> double {
   return std::sqrt(std::ranges::max(rads));
 }
 
-auto get_brackets(std::span<Point const> coords, double rad) -> std::vector<Bracket> {
+[[nodiscard]] auto get_brackets(std::span<Point const> coords, double rad) -> std::vector<Bracket> {
   auto brackets = std::vector<Bracket>();
   for (auto point : coords) {
     if (point.y > rad) {
@@ -50,7 +50,7 @@ auto get_brackets(std::span<Point const> coords, double rad) -> std::vector<Brac
 }
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-auto fit(std::span<Point const> coords, std::size_t k_len, double rad) -> bool {
+[[nodiscard]] auto fit(std::span<Point const> coords, std::size_t k_len, double rad) -> bool {
   auto brackets = get_brackets(coords, rad);
   std::ranges::sort(brackets, [](Bracket left, Bracket right) -> bool {
     return (left.pos < right.pos) || (left.pos == right.pos && left.starting && !right.starting);
@@ -66,7 +66,7 @@ auto fit(std::span<Point const> coords, std::size_t k_len, double rad) -> bool {
   return false;
 }
 
-auto solve(std::span<Point const> coords, std::size_t k_len) -> double {
+[[nodiscard]] auto solve(std::span<Point const> coords, std::size_t k_len) -> double {
   auto left = 0.0;
   auto right = max_r(coords);
   auto constexpr k_max_iter = 100;
@@ -93,9 +93,9 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
   std::vector<Point> coords(n_len);
 
-  for (std::size_t i = 0; i < n_len; ++i) {
-    std::cin >> coords[i].x >> coords[i].y;
-    coords[i].y = static_cast<int16_t>(std::abs(coords[i].y));
+  for (auto &point : coords) {
+    std::cin >> point.x >> point.y;
+    point.y = static_cast<int16_t>(std::abs(point.y));
   }
 
   auto result = solve(coords, k_len);

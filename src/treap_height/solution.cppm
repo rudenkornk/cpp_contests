@@ -14,7 +14,7 @@ namespace cpp_contests {
 namespace {
 
 // NOLINTNEXTLINE(readability-function-size)
-auto solve(std::size_t n_len, std::size_t height) -> double {
+[[nodiscard]] constexpr auto solve(std::size_t n_len, std::size_t height) -> double {
   if (height >= n_len) {
     return 0.0;
   }

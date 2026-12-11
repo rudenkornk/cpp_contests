@@ -35,12 +35,14 @@ enum class Turn : std::uint8_t {
   Right,
 };
 
-constexpr auto rotate(Direction direction, int offset) -> Direction {
+[[nodiscard]] constexpr auto rotate(Direction direction, int offset) noexcept -> Direction {
   constexpr int k_count = 4;
   return static_cast<Direction>((static_cast<int>(direction) + offset + k_count) % k_count);
 }
 
-constexpr auto opposite(Turn turn) -> Turn { return turn == Turn::Left ? Turn::Right : Turn::Left; }
+[[nodiscard]] constexpr auto opposite(Turn turn) noexcept -> Turn {
+  return turn == Turn::Left ? Turn::Right : Turn::Left;
+}
 
 // NOLINTBEGIN(misc-non-private-member-variables-in-classes)
 struct Point {
@@ -79,18 +81,20 @@ struct StatePoint {
   State state;
 };
 
-class Field {
+class Field final {
   std::vector<bool> data_;
   Point size_;
 
 public:
-  Field(std::vector<bool> data, Point size) : data_(std::move(data)), size_(size) {}
+  constexpr Field(std::vector<bool> data, Point size) noexcept : data_(std::move(data)), size_(size) {}
 
-  auto operator[](Point point) const -> bool { return data_[(point.row * size_.col) + point.col]; }
+  [[nodiscard]] constexpr auto operator[](Point point) const noexcept -> bool {
+    return data_[(point.row * size_.col) + point.col];
+  }
 
-  [[nodiscard]] auto size() const -> Point { return size_; }
+  [[nodiscard]] constexpr auto size() const noexcept -> Point { return size_; }
 
-  [[nodiscard]] auto get_neighbor(Point point, Direction direction) const -> std::optional<Point> {
+  [[nodiscard]] constexpr auto get_neighbor(Point point, Direction direction) const noexcept -> std::optional<Point> {
     // clang-format off
     switch (direction) {
       case Direction::Up:    --point.row; break;
@@ -112,29 +116,32 @@ public:
   }
 };
 
-class OrderedField {
+class OrderedField final {
   Field field_;
   std::vector<NullableState> parents_;
   Point size_;
 
-  [[nodiscard]] auto index(Point point, State state) const -> std::size_t {
+  [[nodiscard]] constexpr auto index(Point point, State state) const noexcept -> std::size_t {
     return (((static_cast<std::size_t>(point.row) * size_.col) + point.col) * State::kStates) +
            (static_cast<std::size_t>(state.direction) * 2) + static_cast<std::size_t>(state.turn);
   }
 
 public:
-  explicit OrderedField(Field field)
+  constexpr explicit OrderedField(Field field)
       : field_(std::move(field)),
         parents_(static_cast<std::size_t>(field_.size().row) * field_.size().col * State::kStates, NullableState{}),
         size_(field_.size()) {}
 
-  auto parent(Point point, State state) -> NullableState & { return parents_[index(point, state)]; }
-
-  [[nodiscard]] auto parent(Point point, State state) const -> const NullableState & {
+  [[nodiscard]] constexpr auto parent(Point point, State state) noexcept -> NullableState & {
     return parents_[index(point, state)];
   }
 
-  template <typename Callback> auto for_each_neighbor(StatePoint point, Callback const &callback) const -> void {
+  [[nodiscard]] constexpr auto parent(Point point, State state) const noexcept -> const NullableState & {
+    return parents_[index(point, state)];
+  }
+
+  template <typename Callback>
+  constexpr auto for_each_neighbor(StatePoint point, Callback const &callback) const -> void {
     const auto [position, state] = point;
 
     auto visit = [&](Direction direction, Turn turn) -> auto {
@@ -184,7 +191,7 @@ public:
     return {};
   }
 
-  auto bfs(Point start, Point end) -> std::vector<Point> {
+  [[nodiscard]] auto bfs(Point start, Point end) -> std::vector<Point> {
     auto queue = std::queue<StatePoint>{};
 
     for (auto [direction, turn] :

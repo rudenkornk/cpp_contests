@@ -34,7 +34,7 @@ concept PriorityQueueCompare = std::strict_weak_order<Comp, T, T>;
 // Writing a proper class in C++ is quite a task, so keep it as simple as possible.
 template <class T, PriorityQueueContainer<T> Container = std::vector<T>,
           PriorityQueueCompare<T> Compare = std::less<typename Container::value_type>>
-class PriorityQueue {
+class PriorityQueue final {
 private:
   Container cont_{};
   Compare comp_{};
@@ -47,11 +47,11 @@ public:
   using value_compare = Compare;
   using value_type = Container::value_type;
 
-  [[nodiscard]] auto top() const -> T const & { return cont_.front(); }
-  [[nodiscard]] auto empty() const -> bool { return cont_.empty(); }
-  [[nodiscard]] auto size() const -> size_type { return cont_.size(); }
-  auto swap(PriorityQueue &other) noexcept(std::is_nothrow_swappable_v<Container> &&
-                                           std::is_nothrow_swappable_v<Compare>) -> void {
+  [[nodiscard]] constexpr auto top() const noexcept(noexcept(cont_.front())) -> T const & { return cont_.front(); }
+  [[nodiscard]] constexpr auto empty() const noexcept(noexcept(cont_.empty())) -> bool { return cont_.empty(); }
+  [[nodiscard]] constexpr auto size() const noexcept(noexcept(cont_.size())) -> size_type { return cont_.size(); }
+  constexpr auto swap(PriorityQueue &other) noexcept(std::is_nothrow_swappable_v<Container> &&
+                                                     std::is_nothrow_swappable_v<Compare>) -> void {
     using std::swap;
     swap(cont_, other.cont_);
     swap(comp_, other.comp_);
@@ -62,9 +62,9 @@ private:
       noexcept(std::declval<Container &>()[std::declval<size_type &>()]) &&
       noexcept(static_cast<bool>(
           std::invoke(std::declval<Compare &>(), std::declval<reference>(), std::declval<reference>()))) &&
-      noexcept(std::swap(std::declval<reference>(), std::declval<reference>()));
+      std::is_nothrow_swappable_v<T> && noexcept(std::declval<Container &>().size());
 
-  auto sift_up(Container &arr, size_type idx) noexcept(kNothrowInplaceOps) -> void {
+  constexpr auto sift_up(Container &arr, size_type idx) noexcept(kNothrowInplaceOps) -> void {
     assert(0 <= idx && idx < arr.size());
 
     using std::swap;
@@ -79,7 +79,7 @@ private:
     }
   }
 
-  auto sift_down(Container &arr, size_type idx) noexcept(kNothrowInplaceOps) -> void {
+  constexpr auto sift_down(Container &arr, size_type idx) noexcept(kNothrowInplaceOps) -> void {
     assert(0 <= idx && idx < arr.size());
     using std::swap;
     const auto len = arr.size();
@@ -102,7 +102,7 @@ private:
 
 public:
   PriorityQueue() = default;
-  explicit PriorityQueue(Container container, Compare compare = Compare{})
+  constexpr explicit PriorityQueue(Container container, Compare compare = Compare{})
       : cont_(std::move(container)), comp_(std::move(compare)) {
     auto idx = cont_.size() / 2;
     while (idx > 0) {
@@ -110,24 +110,23 @@ public:
       sift_down(cont_, idx);
     }
   }
-  explicit PriorityQueue(Compare compare) : comp_(std::move(compare)) {}
+  constexpr explicit PriorityQueue(Compare compare) : comp_(std::move(compare)) {}
 
-  auto push(const_reference value) -> void {
+  constexpr auto push(const_reference value) -> void {
     cont_.push_back(value);
     sift_up(cont_, cont_.size() - 1);
   }
 
-  auto push(value_type &&value) -> void {
+  constexpr auto push(value_type &&value) -> void {
     cont_.push_back(std::move(value));
     sift_up(cont_, cont_.size() - 1);
   }
-  template <class... Args> auto emplace(Args &&...args) -> void {
+  template <class... Args> constexpr auto emplace(Args &&...args) -> void {
     cont_.emplace_back(std::forward<Args>(args)...);
     sift_up(cont_, cont_.size() - 1);
   }
-  auto pop() noexcept(kNothrowInplaceOps && noexcept(std::declval<Container &>().pop_back()))
-
-      -> void {
+  constexpr auto pop() noexcept(kNothrowInplaceOps && noexcept(cont_.pop_back()) && noexcept(cont_.front()) &&
+                                noexcept(cont_.back()) && noexcept(cont_.empty())) -> void {
     assert(!cont_.empty());
     using std::swap;
     swap(cont_.front(), cont_.back());
@@ -138,13 +137,16 @@ public:
   }
 };
 
+static_assert(std::default_initializable<PriorityQueue<int>>);
+
 struct ArrPtr {
   int32_t val;
   std::size_t arr;
   std::size_t idx;
 };
 
-auto solve(std::span<int32_t> nums, std::size_t n_len, std::size_t m_len) -> std::vector<int32_t> {
+[[nodiscard]] constexpr auto solve(std::span<const int32_t> nums, std::size_t n_len, std::size_t m_len)
+    -> std::vector<int32_t> {
   auto mins_vec = std::vector<ArrPtr>(n_len);
   for (std::size_t i = 0; i < n_len; ++i) {
     mins_vec[i] = ArrPtr{.val = nums[i * m_len], .arr = i, .idx = 0};
@@ -180,8 +182,8 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
   std::vector<int32_t> nums(n_len * m_len);
 
-  for (std::size_t i = 0; i < n_len * m_len; ++i) {
-    std::cin >> nums[i];
+  for (auto &num : nums) {
+    std::cin >> num;
   }
 
   auto result = solve(nums, n_len, m_len);

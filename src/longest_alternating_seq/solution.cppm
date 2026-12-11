@@ -21,7 +21,7 @@ struct Info {
   std::size_t prev;
 };
 
-auto print(std::span<std::int32_t> nums, std::span<Info> ups, std::span<Info> downs) -> void {
+auto print(std::span<const std::int32_t> nums, std::span<const Info> ups, std::span<const Info> downs) -> void {
   if (downs[0].len > ups[0].len || (downs[0].len == ups[0].len && downs[0].prev < ups[0].prev)) {
     std::swap(ups, downs);
   }
@@ -39,8 +39,8 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
   std::size_t len = 0;
   std::cin >> len;
   std::vector<std::int32_t> nums(len);
-  for (std::size_t idx = 0; idx < len; ++idx) {
-    std::cin >> nums[idx];
+  for (auto &num : nums) {
+    std::cin >> num;
   }
 
   std::vector<Info> ups(len);

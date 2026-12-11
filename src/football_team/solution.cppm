@@ -24,11 +24,11 @@ struct Player {
 };
 
 struct ByEfficiency {
-  auto operator()(const Player &lhs, const Player &rhs) const noexcept -> bool { return lhs.eff < rhs.eff; }
+  constexpr auto operator()(const Player &lhs, const Player &rhs) const noexcept -> bool { return lhs.eff < rhs.eff; }
 };
 
 struct ByOriginalIndex {
-  auto operator()(const Player &lhs, const Player &rhs) const noexcept -> bool { return lhs.idx < rhs.idx; }
+  constexpr auto operator()(const Player &lhs, const Player &rhs) const noexcept -> bool { return lhs.idx < rhs.idx; }
 };
 
 template <typename RandomIt, typename Compare>
@@ -53,9 +53,7 @@ auto select_pivot(RandomIt first, RandomIt last, Rng &rng) -> std::iter_value_t<
   return *(first + offset(rng));
 }
 
-/// Partition the range [first, last) into two parts:
-/// [first, split) contains elements less than pivot_value.
-/// [split, last) contains elements greater than or equal to pivot_value.
+/// Partition the range [first, last) into elements less than, equal to, and greater than pivot_value.
 /// Caller must guarantee that pivot_value is in the range [first, last).
 template <typename RandomIt, typename Compare>
 auto partition(RandomIt first, RandomIt last, const std::iter_value_t<RandomIt> &pivot_value, const Compare &compare)
@@ -109,7 +107,8 @@ auto quick_sort(RandomIt first, RandomIt last, Compare compare, Rng &&rng = Rng{
 
 /// Using exponential search find the first index i such that
 /// target <= nums[i] + nums[i + 1];
-auto exp_search(std::span<Player> nums, int32_t target) -> std::span<Player>::iterator {
+[[nodiscard]] constexpr auto exp_search(std::span<Player> nums, int32_t target) noexcept
+    -> std::span<Player>::iterator {
   if (nums.size() <= 2) {
     return nums.begin();
   }
@@ -135,7 +134,7 @@ auto exp_search(std::span<Player> nums, int32_t target) -> std::span<Player>::it
   return lower;
 }
 
-auto best_football_team(std::vector<Player> players) -> std::vector<Player> {
+[[nodiscard]] auto best_football_team(std::vector<Player> players) -> std::vector<Player> {
   auto players_span = std::span{players};
 
   quick_sort(players_span.begin(), players_span.end(), ByEfficiency{});
@@ -168,7 +167,7 @@ auto sort_by_original_index(std::vector<Player> &team) -> void {
   quick_sort(team.begin(), team.end(), ByOriginalIndex{});
 }
 
-auto sum_efficiency(std::span<const Player> team) -> std::uint64_t {
+[[nodiscard]] constexpr auto sum_efficiency(std::span<const Player> team) noexcept -> std::uint64_t {
   std::uint64_t score = 0;
   for (const auto &player : team) {
     score += static_cast<std::uint64_t>(player.eff);

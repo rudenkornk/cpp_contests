@@ -52,15 +52,15 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
   std::vector<int32_t> nums(n_len);
 
-  for (std::size_t i = 0; i < n_len; ++i) {
-    std::cin >> nums[i];
+  for (auto &num : nums) {
+    std::cin >> num;
   }
   std::cin >> m_len;
   std::vector<bool> right(m_len);
-  for (std::size_t i = 0; i < m_len; ++i) {
+  for (auto &&is_right : right) {
     char c_ptr = ' ';
     std::cin >> c_ptr;
-    right[i] = c_ptr == 'R';
+    is_right = c_ptr == 'R';
   }
 
   solve(nums, right);

@@ -11,6 +11,7 @@ module;
 #include <iterator>
 #include <numeric>
 #include <type_traits>
+#include <utility>
 
 export module geometry:matrix;
 import utils;
@@ -50,12 +51,12 @@ public:
   constexpr explicit TransposeIterator() noexcept(std::is_nothrow_constructible_v<Iterator>)
       : begin_(Iterator{}), i_(0), it_(Iterator{}) {}
 
-  constexpr auto operator*() const -> reference {
+  [[nodiscard]] constexpr auto operator*() const -> reference {
     assert(i_ >= 0);
     assert(static_cast<std::size_t>(i_) < X * Y);
     return *it_;
   }
-  constexpr auto operator->() const -> pointer
+  [[nodiscard]] constexpr auto operator->() const -> pointer
     requires(std::is_pointer_v<Iterator> || requires(Iterator const &it) { it.operator->(); })
   {
     assert(i_ >= 0);
@@ -66,7 +67,7 @@ public:
       return it_.operator->();
     }
   }
-  constexpr auto operator[](difference_type n) const -> reference {
+  [[nodiscard]] constexpr auto operator[](difference_type n) const -> reference {
     assert(i_ + n >= 0);
     assert(static_cast<std::size_t>(i_ + n) < X * Y);
     return *transform(i_ + n);
@@ -155,7 +156,7 @@ constexpr auto operator-(TransposeIterator<Iterator, X, Y> const &it,
 //  i│
 //  s│
 //   ▼
-template <std::size_t X, std::size_t Y, typename T> class Matrix final {
+template <std::size_t X, std::size_t Y, typename T> class [[nodiscard]] Matrix final {
 public:
   using value_type = T;
   using container = std::array<value_type, X * Y>;
@@ -259,12 +260,12 @@ public:
     return data_[0];
   }
 
-  constexpr auto begin() noexcept -> iterator { return data_.begin(); }
-  constexpr auto end() noexcept -> iterator { return data_.end(); }
+  [[nodiscard]] constexpr auto begin() noexcept -> iterator { return data_.begin(); }
+  [[nodiscard]] constexpr auto end() noexcept -> iterator { return data_.end(); }
   [[nodiscard]] constexpr auto begin() const noexcept -> const_iterator { return data_.begin(); }
   [[nodiscard]] constexpr auto end() const noexcept -> const_iterator { return data_.end(); }
-  constexpr auto tbegin() noexcept -> transpose_iterator { return transpose_iterator(begin(), 0); }
-  constexpr auto tend() noexcept -> transpose_iterator { return transpose_iterator(begin(), X * Y); }
+  [[nodiscard]] constexpr auto tbegin() noexcept -> transpose_iterator { return transpose_iterator(begin(), 0); }
+  [[nodiscard]] constexpr auto tend() noexcept -> transpose_iterator { return transpose_iterator(begin(), X * Y); }
   [[nodiscard]] constexpr auto tbegin() const noexcept -> const_transpose_iterator {
     return const_transpose_iterator(begin(), 0);
   }
@@ -272,19 +273,19 @@ public:
     return const_transpose_iterator(begin(), X * Y);
   }
 
-  constexpr auto operator[](std::size_t i) const noexcept -> value_type {
+  [[nodiscard]] constexpr auto operator[](std::size_t i) const noexcept -> value_type {
     assert(i < X * Y);
     return data_[i];
   }
-  constexpr auto operator[](std::size_t i) noexcept -> value_type & {
+  [[nodiscard]] constexpr auto operator[](std::size_t i) noexcept -> value_type & {
     assert(i < X * Y);
     return data_[i];
   }
-  constexpr auto operator[](std::size_t x, std::size_t y) const noexcept -> value_type {
+  [[nodiscard]] constexpr auto operator[](std::size_t x, std::size_t y) const noexcept -> value_type {
     assert(x < X && y < Y);
     return data_[(y * X) + x];
   }
-  constexpr auto operator[](std::size_t x, std::size_t y) noexcept -> value_type & {
+  [[nodiscard]] constexpr auto operator[](std::size_t x, std::size_t y) noexcept -> value_type & {
     assert(x < X && y < Y);
     return data_[(y * X) + x];
   }
@@ -401,7 +402,7 @@ template <std::size_t Y, typename T = std::size_t> constexpr auto iota(T value =
 }
 
 template <std::size_t X, std::size_t Y, std::integral T>
-constexpr auto operator==(Matrix<X, Y, T> const &a, Matrix<X, Y, T> const &b) noexcept -> bool {
+[[nodiscard]] constexpr auto operator==(Matrix<X, Y, T> const &a, Matrix<X, Y, T> const &b) noexcept -> bool {
   auto &&it = std::mismatch(a.begin(), a.end(), b.begin());
   return it.first == a.end();
 }
@@ -457,10 +458,12 @@ constexpr auto operator%(Matrix<X, Y, T1> const &a, T2 v) -> Matrix<X, Y, T1> {
   return m;
 }
 
-template <std::size_t X, std::size_t Y, typename T> constexpr auto norm(Matrix<X, Y, T> const &a) noexcept -> T {
+template <std::size_t X, std::size_t Y, typename T>
+[[nodiscard]] constexpr auto norm(Matrix<X, Y, T> const &a) noexcept -> T {
   return sqrt(std::transform_reduce(a.begin(), a.end(), a.begin(), T{}));
 }
-template <std::size_t X, std::size_t Y, typename T> constexpr auto n(Matrix<X, Y, T> const &a) noexcept -> T {
+template <std::size_t X, std::size_t Y, typename T>
+[[nodiscard]] constexpr auto n(Matrix<X, Y, T> const &a) noexcept -> T {
   return norm(a);
 }
 template <std::size_t X, std::size_t Y, typename T>
@@ -483,7 +486,7 @@ constexpr auto operator*(Matrix<X, Y, T> const &a, Matrix<Z, X, T> const &b) noe
   return m;
 }
 template <std::size_t X, std::size_t Y, typename T>
-constexpr auto dot(Matrix<X, Y, T> const &a, Matrix<X, Y, T> const &b) noexcept -> T {
+[[nodiscard]] constexpr auto dot(Matrix<X, Y, T> const &a, Matrix<X, Y, T> const &b) noexcept -> T {
   return std::transform_reduce(a.begin(), a.end(), b.begin(), T{});
 }
 
@@ -495,7 +498,7 @@ template <typename T> constexpr auto cross(vector<3, T> const &a, vector<3, T> c
   // clang-format on
 }
 
-template <std::size_t N, typename T> constexpr auto det(Matrix<N, N, T> const &a) noexcept -> T {
+template <std::size_t N, typename T> [[nodiscard]] constexpr auto det(Matrix<N, N, T> const &a) noexcept -> T {
   T res{};
   m_inds<N - 1> const rows = iota<N - 1>() + 1;
   m_inds<N - 1> cols = iota<N - 1>() + 1;
@@ -509,16 +512,16 @@ template <std::size_t N, typename T> constexpr auto det(Matrix<N, N, T> const &a
   return res;
 }
 
-template <typename T> constexpr auto det(Matrix<3, 3, T> const &a) noexcept -> T {
+template <typename T> [[nodiscard]] constexpr auto det(Matrix<3, 3, T> const &a) noexcept -> T {
   return a[0, 0] * a[1, 1] * a[2, 2] + a[0, 1] * a[1, 2] * a[2, 0] + a[0, 2] * a[1, 0] * a[2, 1] -
          a[0, 2] * a[1, 1] * a[2, 0] - a[0, 1] * a[1, 0] * a[2, 2] - a[0, 0] * a[1, 2] * a[2, 1];
 }
 
-template <typename T> constexpr auto det(Matrix<2, 2, T> const &a) noexcept -> T {
+template <typename T> [[nodiscard]] constexpr auto det(Matrix<2, 2, T> const &a) noexcept -> T {
   return a[0, 0] * a[1, 1] - a[0, 1] * a[1, 0];
 }
 
-template <typename T> constexpr auto det(Matrix<1, 1, T> const &a) noexcept -> T { return a[0, 0]; }
+template <typename T> [[nodiscard]] constexpr auto det(Matrix<1, 1, T> const &a) noexcept -> T { return a[0, 0]; }
 
 namespace details {
 
@@ -531,7 +534,7 @@ template <typename T, std::size_t N> constexpr auto staticpow(T val) -> T {
 }
 } // namespace details
 template <std::size_t N, typename T>
-constexpr auto invertible(Matrix<N, N, T> const &a, T eps = T{kEpsMin}) noexcept -> bool {
+[[nodiscard]] constexpr auto invertible(Matrix<N, N, T> const &a, T eps = T{kEpsMin}) noexcept -> bool {
   auto det = cpp_contests::det(a);
   auto volume = details::staticpow<T, N>(n(a));
   return std::abs(det) > eps * volume;

@@ -5,6 +5,7 @@ module;
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <functional>
 #include <iostream>
 #include <print>
 #include <span>
@@ -22,7 +23,7 @@ using counter = uint16_t;
 using counters = std::vector<counter>;
 
 struct VectorHasher {
-  auto operator()(const counters &vec) const -> std::size_t {
+  auto operator()(const counters &vec) const noexcept -> std::size_t {
     auto constexpr hash_seed = 0x9e3779b9;
     auto constexpr hash_shift = 6U;
     std::size_t seed = vec.size();
@@ -36,7 +37,7 @@ struct VectorHasher {
 
 using cache_type = std::unordered_map<counters, uint64_t, VectorHasher>;
 
-auto arr_to_counts(std::span<int> const arr) -> counters {
+[[nodiscard]] constexpr auto arr_to_counts(std::span<const int> arr) -> counters {
   auto counts = counters{};
 
   auto last = arr.front();
@@ -54,7 +55,7 @@ auto arr_to_counts(std::span<int> const arr) -> counters {
   return counts;
 }
 
-auto split(counters const &counts, std::size_t idx) -> std::pair<counters, counters> {
+[[nodiscard]] constexpr auto split(counters const &counts, std::size_t idx) -> std::pair<counters, counters> {
   auto left = counters(counts.begin(), counts.begin() + static_cast<counters::difference_type>(idx));
 
   auto right_idx = idx + static_cast<std::size_t>(counts[idx] == 1);
@@ -97,8 +98,8 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
   std::cin >> n_len;
   auto arr = std::vector<int>(n_len);
 
-  for (std::size_t idx = 0; idx < n_len; ++idx) {
-    std::cin >> arr[idx];
+  for (auto &num : arr) {
+    std::cin >> num;
   }
 
   solve(arr);
