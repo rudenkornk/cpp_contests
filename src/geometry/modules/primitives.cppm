@@ -26,8 +26,7 @@ public:
   [[nodiscard]] constexpr auto param(cpp_contests::point const &p) const noexcept -> double {
     auto diff = p - r0_;
     auto mi =
-        std::ranges::max_element(r_, [](auto left, auto right) -> auto { return std::abs(left) < std::abs(right); }) -
-        r_.begin();
+        std::ranges::max_element(r_, {}, [](double value) noexcept -> double { return std::abs(value); }) - r_.begin();
     auto l = diff[mi] / r_[mi];
 #ifndef NDEBUG
     for (std::size_t i = 0; i < 3; ++i) {

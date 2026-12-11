@@ -53,7 +53,7 @@ inline auto size_to_string(std::size_t size) -> std::string {
 
 template <std::size_t N> [[nodiscard]] constexpr auto get_indices() noexcept -> std::array<std::size_t, N> {
   auto indices = std::array<std::size_t, N>();
-  std::iota(indices.begin(), indices.end(), std::size_t{0});
+  std::ranges::iota(indices, std::size_t{0});
   return indices;
 }
 
@@ -109,8 +109,7 @@ template <typename Vector, typename VectorIndexers> void permute(Vector &vec, Ve
 template <typename Vector, typename Comparator>
 auto get_sort_permutation(Vector const &vec, Comparator const &cmp) -> std::vector<std::size_t> {
   auto permutation = std::views::iota(std::size_t{0}, vec.size()) | std::ranges::to<std::vector>();
-  std::ranges::sort(permutation,
-                    [&](std::size_t index0, std::size_t index1) -> auto { return cmp(vec[index0], vec[index1]); });
+  std::ranges::sort(permutation, std::cref(cmp), [&](std::size_t idx) -> decltype(auto) { return vec[idx]; });
   return permutation;
 }
 
