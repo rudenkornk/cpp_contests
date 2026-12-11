@@ -2,11 +2,13 @@
 #define _CRT_SECURE_NO_WARNINGS // NOLINT(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp,readability-identifier-naming)
 
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <cstddef>
 #include <iterator>
 #include <print>
 #include <random>
+#include <span>
 #include <vector>
 
 #include <boost/test/included/unit_test.hpp>
@@ -26,22 +28,22 @@ using cpp_contests::size_to_string;
 namespace {
 // Assume that sizeof(Value) >> sizeof(Key), then
 // how many cache hits would be if you can store at max 'pages' number of Values
-auto perfect_cache_wrapper(std::vector<int> const &keys, std::size_t pages) -> std::size_t {
+auto perfect_cache_wrapper(std::span<const int> keys, std::size_t pages) -> std::size_t {
   return perfect_cache(keys, pages * sizeof(int), 0);
 }
 
 BOOST_AUTO_TEST_CASE(CorrectnessTest) {
   BOOST_TEST(perfect_cache_wrapper({}, 0) == std::size_t{0});
-  BOOST_TEST(perfect_cache_wrapper({1}, 0) == std::size_t{0});
-  BOOST_TEST(perfect_cache_wrapper({1, 2, 3, 4}, 0) == std::size_t{0});
-  BOOST_TEST(perfect_cache_wrapper({1, 2, 3, 4}, 1) == std::size_t{0});
-  BOOST_TEST(perfect_cache_wrapper({1, 1, 1, 1}, 1) == std::size_t{3});
-  BOOST_TEST(perfect_cache_wrapper({1, 2, 1, 2}, 1) == std::size_t{1});
-  BOOST_TEST(perfect_cache_wrapper({1, 2, 2, 1}, 1) == std::size_t{1});
-  BOOST_TEST(perfect_cache_wrapper({1, 2, 3, 4, 5, 6, 1}, 1) == std::size_t{1});
-  BOOST_TEST(perfect_cache_wrapper({1, 2, 3, 4, 5, 6, 1}, 2) == std::size_t{1});
-  BOOST_TEST(perfect_cache_wrapper({1, 2, 3, 4, 5, 2, 1}, 2) == std::size_t{2});
-  BOOST_TEST(perfect_cache_wrapper({1, 2, 3, 1, 2, 4, 5, 1, 7, 3, 2, 6, 1, 2}, 4) == std::size_t{7});
+  BOOST_TEST(perfect_cache_wrapper(std::array{1}, 0) == std::size_t{0});
+  BOOST_TEST(perfect_cache_wrapper(std::array{1, 2, 3, 4}, 0) == std::size_t{0});
+  BOOST_TEST(perfect_cache_wrapper(std::array{1, 2, 3, 4}, 1) == std::size_t{0});
+  BOOST_TEST(perfect_cache_wrapper(std::array{1, 1, 1, 1}, 1) == std::size_t{3});
+  BOOST_TEST(perfect_cache_wrapper(std::array{1, 2, 1, 2}, 1) == std::size_t{1});
+  BOOST_TEST(perfect_cache_wrapper(std::array{1, 2, 2, 1}, 1) == std::size_t{1});
+  BOOST_TEST(perfect_cache_wrapper(std::array{1, 2, 3, 4, 5, 6, 1}, 1) == std::size_t{1});
+  BOOST_TEST(perfect_cache_wrapper(std::array{1, 2, 3, 4, 5, 6, 1}, 2) == std::size_t{1});
+  BOOST_TEST(perfect_cache_wrapper(std::array{1, 2, 3, 4, 5, 2, 1}, 2) == std::size_t{2});
+  BOOST_TEST(perfect_cache_wrapper(std::array{1, 2, 3, 1, 2, 4, 5, 1, 7, 3, 2, 6, 1, 2}, 4) == std::size_t{7});
 }
 
 using key_type = int;

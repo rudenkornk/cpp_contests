@@ -1,25 +1,24 @@
 module;
 
+#include <algorithm>
 #include <cassert>
 #include <climits>
+#include <functional>
+#include <span>
 #include <utility>
-#include <vector>
-
-#include <boost/algorithm/cxx17/reduce.hpp>
-#include <boost/range/numeric.hpp>
 
 export module missing_numbers;
 
 export namespace cpp_contests {
 
-auto inline missing_numbers(std::vector<unsigned> const &nums) -> std::pair<unsigned, unsigned> {
+[[nodiscard]] constexpr auto missing_numbers(std::span<const unsigned> nums) noexcept -> std::pair<unsigned, unsigned> {
   assert(nums.size() + 2 < (1U << sizeof(unsigned) * CHAR_BIT / 2));
   auto const len = static_cast<unsigned>(nums.size() + 1);
   unsigned const total_sum = ((len + 1) * len) / 2;
-  unsigned const missing_sum = total_sum - boost::algorithm::reduce(nums);
+  unsigned const missing_sum = total_sum - std::ranges::fold_left(nums, 0U, std::plus{});
   unsigned const half_missing_sum = (missing_sum - 1) / 2;
   unsigned const half_sum =
-      boost::accumulate(nums, 0, [half_missing_sum](unsigned left, unsigned right) noexcept -> unsigned int {
+      std::ranges::fold_left(nums, 0U, [half_missing_sum](unsigned left, unsigned right) noexcept -> unsigned int {
         right = (right <= half_missing_sum) ? right : 0;
         return left + right;
       });

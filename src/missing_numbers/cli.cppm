@@ -5,6 +5,7 @@ module;
 #include <fstream>
 #include <iostream>
 #include <print>
+#include <ranges>
 #include <span>
 #include <string>
 #include <vector>
@@ -25,11 +26,7 @@ auto run(std::span<char *> args) -> int {
     std::println(std::cerr, "Error opening '{}'", filename);
     return 1;
   }
-  std::vector<unsigned> numbers{};
-  unsigned value = 0;
-  while (input >> value) {
-    numbers.push_back(value);
-  }
+  auto numbers = std::views::istream<unsigned>(input) | std::ranges::to<std::vector>();
   auto res = cpp_contests::missing_numbers(numbers);
   std::println("{} {}", res.first, res.second);
   return 0;

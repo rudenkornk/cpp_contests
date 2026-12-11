@@ -1,6 +1,7 @@
 #define BOOST_TEST_MODULE Matrix
 #define _CRT_SECURE_NO_WARNINGS // NOLINT(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp,readability-identifier-naming)
 
+#include <array>
 #include <cassert>
 #include <filesystem>
 #include <fstream>
@@ -26,12 +27,13 @@ BOOST_GLOBAL_FIXTURE(TestArgsFixture);
 namespace {
 BOOST_AUTO_TEST_CASE(LibraryFunctionTests) {
   BOOST_TEST((std::pair(0U, 1U) == missing_numbers({})));
-  BOOST_TEST((std::pair(0U, 1U) == missing_numbers({2})));
-  BOOST_TEST((std::pair(0U, 1U) == missing_numbers({3, 2})));
-  BOOST_TEST((std::pair(0U, 1U) == missing_numbers({4, 3, 2})));
-  BOOST_TEST((std::pair(2U, 6U) == missing_numbers({7, 4, 1, 0, 3, 5})));
-  BOOST_TEST((std::pair(2U, 5U) == missing_numbers({7, 4, 1, 0, 3, 6})));
-  BOOST_TEST((std::pair(2U, 5U) == missing_numbers({7, 4, 1, 0, 3, 6, 9, 11, 10, 8})));
+  BOOST_TEST((std::pair(0U, 1U) == missing_numbers(std::array{2U})));
+  BOOST_TEST((std::pair(0U, 1U) == missing_numbers(std::array{3U, 2U})));
+  BOOST_TEST((std::pair(0U, 1U) == missing_numbers(std::array{4U, 3U, 2U})));
+  BOOST_TEST((std::pair(2U, 6U) == missing_numbers(std::array{7U, 4U, 1U, 0U, 3U, 5U})));
+  BOOST_TEST((std::pair(2U, 5U) == missing_numbers(std::array{7U, 4U, 1U, 0U, 3U, 6U})));
+  BOOST_TEST((std::pair(2U, 5U) == missing_numbers(std::array{7U, 4U, 1U, 0U, 3U, 6U, 9U, 11U, 10U, 8U})));
+  static_assert(missing_numbers(std::array{3U, 2U}) == std::pair(0U, 1U));
 }
 
 auto run_cli_test(std::string const &file_content) -> std::pair<unsigned, unsigned> {
