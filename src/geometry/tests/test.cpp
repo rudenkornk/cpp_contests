@@ -3,7 +3,9 @@
 
 #include <array>
 #include <cstddef>
+#include <iterator>
 #include <numbers>
+#include <utility>
 
 #include <boost/test/included/unit_test.hpp>
 #include <boost/test/tools/interface.hpp>
@@ -135,6 +137,19 @@ BOOST_AUTO_TEST_CASE(MatrixOpsTest) {
   BOOST_TEST(m == (Matrix<x, y, int>{2, 3, 4, 5, 6, 7}));
   m -= 1;
   BOOST_TEST(m == (Matrix<x, y, int>{1, 2, 3, 4, 5, 6}));
+  BOOST_TEST(m / 2 == (Matrix<x, y, int>{0, 1, 1, 2, 2, 3}));
+  m /= 2;
+  BOOST_TEST(m == (Matrix<x, y, int>{0, 1, 1, 2, 2, 3}));
+}
+
+BOOST_AUTO_TEST_CASE(TransposeIteratorTest) {
+  Matrix<3, 2, int> matrix{1, 2, 3, 4, 5, 6};
+  static_assert(std::random_access_iterator<decltype(matrix.tbegin())>);
+  static_assert(std::random_access_iterator<decltype(std::as_const(matrix).tbegin())>);
+  auto iter = matrix.tbegin();
+  BOOST_TEST(*iter.operator->() == 1);
+  iter[1] = 9;
+  BOOST_TEST((matrix[0, 1] == 9));
 }
 
 BOOST_AUTO_TEST_CASE(MatrixMultTest) {
