@@ -48,8 +48,25 @@ constexpr auto intersects_side(Triangle const &triangle, Segment const &side) no
   return false;
 }
 
+namespace details {
+[[nodiscard]] constexpr auto contains_point(Triangle const &triangle, point const &p) noexcept -> bool {
+  for (std::size_t i = 0; i < 3; ++i) {
+    auto const &start = triangle[i];
+    auto const &end = triangle[(i + 1) % 3];
+    if (dot(cross(end - start, p - start), triangle.plane().normal()) < 0) {
+      return false;
+    }
+  }
+  return true;
+}
+} // namespace details
+
 constexpr auto complanar_intersects(Triangle const &t1, Triangle const &t2) noexcept -> bool {
-  if (std::abs(t1.plane().dist() - t2.plane().dist()) > kEpsMin) {
+  auto second_dist = t2.plane().dist();
+  if (dot(t1.plane().normal(), t2.plane().normal()) < 0) {
+    second_dist = -second_dist;
+  }
+  if (std::abs(t1.plane().dist() - second_dist) > kEpsMin) {
     return false;
   }
   for (std::size_t i = 0; i < 3; ++i) {
@@ -58,7 +75,7 @@ constexpr auto complanar_intersects(Triangle const &t1, Triangle const &t2) noex
       return true;
     }
   }
-  return false;
+  return details::contains_point(t1, t2[0]) || details::contains_point(t2, t1[0]);
 }
 
 constexpr auto complanar_intersection(Triangle const &t, Line const &l) -> std::optional<Segment> {
@@ -133,7 +150,7 @@ constexpr auto intersection(Triangle const &t1, Triangle const &t2) noexcept -> 
     swap(e1, e2);
   }
   if (s2 <= e1) {
-    return Segment{.s = intersection.point(s2), .e = intersection.point(e1)};
+    return Segment{.s = intersection.point(s2), .e = intersection.point(std::min(e1, e2))};
   }
 
   return std::nullopt;
