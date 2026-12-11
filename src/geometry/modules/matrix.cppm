@@ -43,7 +43,7 @@ public:
   // clang-format off
   constexpr explicit TransposeIterator(Iterator begin, difference_type i) noexcept(
       std::is_nothrow_move_constructible_v<Iterator>)
-      : begin_(std::move(begin)), i_(std::move(i)), it_(transform(begin, i)) {}
+      : begin_(std::move(begin)), i_(i), it_(transform(begin_, i)) {}
   // clang-format on
   constexpr explicit TransposeIterator(Iterator begin) noexcept(std::is_nothrow_copy_constructible_v<Iterator>)
       : begin_(begin), i_(0), it_(begin) {}
@@ -60,9 +60,13 @@ public:
   {
     assert(i_ >= 0);
     assert(static_cast<std::size_t>(i_) < X * Y);
-    return it_.operator->();
+    if constexpr (std::is_pointer_v<Iterator>) {
+      return it_;
+    } else {
+      return it_.operator->();
+    }
   }
-  constexpr auto operator[](difference_type n) const -> value_type const & {
+  constexpr auto operator[](difference_type n) const -> reference {
     assert(i_ + n >= 0);
     assert(static_cast<std::size_t>(i_ + n) < X * Y);
     return *transform(i_ + n);
@@ -361,7 +365,9 @@ public:
   constexpr auto operator*=(value_type x) noexcept -> Matrix & {
     return elementwise([x](value_type a) noexcept -> auto { return a * x; });
   }
-  constexpr auto operator/=(value_type x) -> Matrix & { return operator*=(1.0 / x); }
+  constexpr auto operator/=(value_type x) -> Matrix & {
+    return elementwise([x](value_type a) noexcept(noexcept(a / x)) -> auto { return a / x; });
+  }
   constexpr auto operator%=(value_type x) noexcept -> Matrix & {
     return elementwise([x](value_type a) noexcept -> auto { return a % x; });
   }
@@ -441,7 +447,8 @@ constexpr auto operator*(T2 v, Matrix<X, Y, T1> const &a) noexcept -> Matrix<X, 
 }
 template <std::size_t X, std::size_t Y, typename T1, std::convertible_to<T1> T2>
 constexpr auto operator/(Matrix<X, Y, T1> const &a, T2 v) -> Matrix<X, Y, T1> {
-  return a * (T1{1} / v);
+  auto result = a;
+  return result.elementwise([v](T1 x) noexcept(noexcept(x / v)) -> auto { return x / v; });
 }
 template <std::size_t X, std::size_t Y, typename T1, std::convertible_to<T1> T2>
 constexpr auto operator%(Matrix<X, Y, T1> const &a, T2 v) -> Matrix<X, Y, T1> {
