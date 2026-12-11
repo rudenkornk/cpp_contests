@@ -51,4 +51,12 @@ BOOST_AUTO_TEST_CASE(CliIntegrationTests) {
   BOOST_TEST(run_cli_test("2 5 1 2 3 2 3\n") == 2);
   BOOST_TEST(run_cli_test("4 14 1 2 3 1 2 4 5 1 7 3 2 6 1 2\n") == 4);
 }
+
+BOOST_AUTO_TEST_CASE(InvalidInput) {
+  auto const [exit_code, stdout_str, stderr_str] =
+      cpp_contests::run_shell(TestArgsFixture::cli_tools.at("lru_cache_cli"), "1 2 1\n", {}, {}, {}, false);
+  BOOST_TEST(exit_code != 0);
+  BOOST_TEST(stdout_str.empty());
+  BOOST_TEST(!stderr_str.empty());
+}
 } // namespace
