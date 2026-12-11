@@ -10,6 +10,7 @@ module;
 #include <iostream>
 #include <iterator>
 #include <numeric>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 
@@ -174,14 +175,14 @@ public:
   constexpr explicit Matrix(std::array<value_type, X * Y> m) noexcept : data_(std::move(m)) {}
   constexpr Matrix(std::initializer_list<value_type> m) noexcept {
     assert(m.size() == X * Y);
-    std::move(m.begin(), m.end(), data_.begin());
+    std::ranges::copy(m, data_.begin());
   }
   constexpr Matrix(std::initializer_list<std::initializer_list<value_type>> m) noexcept {
     assert(m.size() == Y);
     std::size_t y = 0;
     for (auto &&l : m) {
       assert(l.size() == X);
-      std::move(l.begin(), l.end(), data_.begin() + y * X);
+      std::ranges::copy(l, data_.begin() + y * X);
       ++y;
     }
   }
@@ -232,9 +233,9 @@ private:
   // NOLINTNEXTLINE(misc-no-recursion,cppcoreguidelines-missing-std-forward)
   constexpr void unpack_row(MatrixArg &&row_like, Matrices &&...rest) noexcept {
     if constexpr (std::is_rvalue_reference_v<MatrixArg &&>) {
-      std::move(row_like.begin(), row_like.end(), begin() + (X * Unpacked));
+      std::ranges::move(row_like, begin() + (X * Unpacked));
     } else {
-      std::copy(row_like.begin(), row_like.end(), begin() + (X * Unpacked));
+      std::ranges::copy(row_like, begin() + (X * Unpacked));
     }
     unpack_row<Unpacked + std::remove_cvref_t<MatrixArg>::size_y(), Matrices...>(std::forward<Matrices>(rest)...);
   }
@@ -311,21 +312,19 @@ public:
   [[nodiscard]] constexpr auto col(std::size_t x) const noexcept -> Matrix<1, Y, value_type> {
     assert(x < X);
     Matrix<1, Y, value_type> m;
-    for (std::size_t i = 0; i < Y; ++i) {
-      m[i] = data_[x + (i * X)];
-    }
+    std::ranges::copy(data_ | std::views::drop(x) | std::views::stride(X), m.begin());
     return m;
   }
   template <std::convertible_to<value_type> MT>
   constexpr auto set_row(Matrix<X, 1, MT> m, std::size_t y) noexcept -> Matrix & {
     assert(y < Y);
-    std::copy(m.begin(), m.end(), begin() + y * X);
+    std::ranges::copy(m, begin() + y * X);
     return *this;
   }
   template <std::convertible_to<value_type> MT>
   constexpr auto set_col(Matrix<1, Y, MT> m, std::size_t x) noexcept -> Matrix & {
     assert(x < X);
-    std::copy(m.begin(), m.end(), tbegin() + x * Y);
+    std::ranges::copy(m, tbegin() + x * Y);
     return *this;
   }
 
@@ -336,14 +335,14 @@ public:
 
   template <std::invocable<value_type> F>
   constexpr auto elementwise(F f) noexcept(noexcept(f(std::declval<value_type>()))) -> Matrix & {
-    std::transform(begin(), end(), begin(), f);
+    std::ranges::transform(*this, begin(), f);
     return *this;
   }
   template <std::invocable<value_type, value_type> F>
   constexpr auto elementwise(Matrix const &m,
                              F f) noexcept(noexcept(f(std::declval<value_type>(), std::declval<value_type>())))
       -> Matrix & {
-    std::transform(begin(), end(), m.begin(), begin(), f);
+    std::ranges::transform(*this, m, begin(), f);
     return *this;
   }
   constexpr auto operator+() const noexcept -> Matrix { return *this; }
@@ -397,14 +396,13 @@ template <std::size_t X, std::size_t Y, typename T> constexpr auto eye(T v = T{1
 }
 template <std::size_t Y, typename T = std::size_t> constexpr auto iota(T value = T{0}) noexcept -> Matrix<1, Y, T> {
   Matrix<1, Y, T> m{};
-  std::iota(m.begin(), m.end(), value);
+  std::iota(m.begin(), m.end(), value); // `ranges::iota` does not support floating-point values.
   return m;
 }
 
 template <std::size_t X, std::size_t Y, std::integral T>
 [[nodiscard]] constexpr auto operator==(Matrix<X, Y, T> const &a, Matrix<X, Y, T> const &b) noexcept -> bool {
-  auto &&it = std::mismatch(a.begin(), a.end(), b.begin());
-  return it.first == a.end();
+  return std::ranges::equal(a, b);
 }
 template <std::size_t X, std::size_t Y, typename T>
 constexpr auto operator+(Matrix<X, Y, T> const &a, Matrix<X, Y, T> const &b) noexcept -> Matrix<X, Y, T> {
