@@ -94,27 +94,19 @@ template <std::size_t N> auto bfs(graph_type const &graph, e_size from, BFSWorks
   auto workspace = BFSWorkspace<3>{};
   auto res = std::vector<distance>(queries.size(), kInf);
 
-  for (auto first = indices.begin(); first != indices.end();) {
-    auto last = std::ranges::adjacent_find(first, indices.end(), std::not_equal_to{},
-                                           [&](e_size idx) -> e_size { return queries[idx].from; });
-
-    if (last != indices.end()) {
-      ++last;
-    }
-
-    auto group = std::ranges::subrange(first, last);
+  for (auto group : indices | std::views::chunk_by([&](e_size lhs, e_size rhs) -> bool {
+                      return queries[lhs].from == queries[rhs].from;
+                    })) {
     bfs(graph, queries[*group.begin()].from, workspace);
     for (auto el : group) {
       res[el] = workspace.dist[queries[el].to];
     }
-
-    first = last;
   }
 
   return res;
 }
 
-auto run([[maybe_unused]] std::span<char *> args) -> void {
+auto run() -> void {
   e_size n_vertices = 0;
   e_size n_edges = 0;
   std::cin >> n_vertices >> n_edges;
@@ -152,11 +144,11 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-extern "C++" auto main(int argc, char **argv) -> int {
+extern "C++" auto main() -> int {
   std::ios_base::sync_with_stdio(false);
   std::cin.tie(nullptr);
   try {
-    cpp_contests::run(std::span(argv, static_cast<std::size_t>(argc)));
+    cpp_contests::run();
   } catch (const std::exception &error) {
     std::cerr << error.what() << "\n";
     return 1;

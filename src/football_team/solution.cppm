@@ -8,6 +8,7 @@ module;
 #include <iterator>
 #include <numeric>
 #include <random>
+#include <ranges>
 #include <span>
 #include <type_traits>
 #include <utility>
@@ -19,7 +20,7 @@ namespace cpp_contests {
 namespace {
 
 struct Player {
-  int32_t eff;
+  std::int32_t eff;
   std::size_t idx;
 };
 
@@ -107,7 +108,7 @@ auto quick_sort(RandomIt first, RandomIt last, Compare compare, Rng &&rng = Rng{
 
 /// Using exponential search find the first index i such that
 /// target <= nums[i] + nums[i + 1];
-[[nodiscard]] constexpr auto exp_search(std::span<Player> nums, int32_t target) noexcept
+[[nodiscard]] constexpr auto exp_search(std::span<Player> nums, std::int32_t target) noexcept
     -> std::span<Player>::iterator {
   if (nums.size() <= 2) {
     return nums.begin();
@@ -116,7 +117,7 @@ auto quick_sort(RandomIt first, RandomIt last, Compare compare, Rng &&rng = Rng{
   std::ptrdiff_t diff = 1;
   auto search_start = nums.begin();
   auto search_end = search_start + 1;
-  int32_t const half_tgt = (target / 2) + (target % 2);
+  std::int32_t const half_tgt = (target / 2) + (target % 2);
 
   while (search_end->eff < half_tgt) {
     search_start = search_end;
@@ -168,11 +169,10 @@ auto sort_by_original_index(std::vector<Player> &team) -> void {
 }
 
 [[nodiscard]] constexpr auto sum_efficiency(std::span<const Player> team) noexcept -> std::uint64_t {
-  std::uint64_t score = 0;
-  for (const auto &player : team) {
-    score += static_cast<std::uint64_t>(player.eff);
-  }
-  return score;
+  return std::ranges::fold_left(team, std::uint64_t{0},
+                                [](std::uint64_t score, const Player &player) noexcept -> std::uint64_t {
+                                  return score + static_cast<std::uint64_t>(player.eff);
+                                });
 }
 
 auto write_team(std::ostream &out, std::span<const Player> team) -> void {
@@ -190,14 +190,14 @@ auto read_players(std::istream &input) -> std::vector<Player> {
 
   std::vector<Player> players(n_len);
 
-  for (std::size_t i = 0; i < n_len; ++i) {
-    input >> players[i].eff;
-    players[i].idx = i;
+  for (auto [idx, player] : std::views::enumerate(players)) {
+    input >> player.eff;
+    player.idx = static_cast<std::size_t>(idx);
   }
   return players;
 }
 
-auto run([[maybe_unused]] std::span<char *> args) -> void {
+auto run() -> void {
   auto team = best_football_team(read_players(std::cin));
   sort_by_original_index(team);
   write_team(std::cout, team);
@@ -208,11 +208,11 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-extern "C++" auto main(int argc, char **argv) -> int {
+extern "C++" auto main() -> int {
   std::ios_base::sync_with_stdio(false);
   std::cin.tie(nullptr);
   try {
-    cpp_contests::run(std::span(argv, static_cast<std::size_t>(argc)));
+    cpp_contests::run();
   } catch (std::exception const &e) {
     std::cerr << e.what() << "\n";
     return 1;

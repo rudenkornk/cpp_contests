@@ -6,7 +6,9 @@ module;
 #include <cstdint>
 #include <exception>
 #include <iostream>
+#include <numeric>
 #include <print>
+#include <ranges>
 #include <span>
 #include <utility>
 #include <vector>
@@ -16,7 +18,7 @@ export module postman;
 namespace cpp_contests {
 namespace {
 
-using value_type = unsigned int;
+using value_type = std::uint32_t;
 using container_type = std::vector<value_type>;
 
 constexpr auto sift_up(std::span<value_type> arr, std::size_t idx) noexcept -> void {
@@ -171,12 +173,9 @@ constexpr auto counting_byte_sort(std::span<const value_type> src, std::span<val
     auto el_byte = static_cast<std::uint8_t>(el >> (byte * bits));
     ++counts.at(el_byte);
   }
-  for (std::size_t idx = 1; idx < buckets; ++idx) {
-    counts.at(idx) += counts.at(idx - 1);
-  }
+  std::inclusive_scan(counts.begin(), counts.end(), counts.begin());
 
-  for (std::size_t idx = src.size(); idx > 0; --idx) {
-    auto el = src[idx - 1];
+  for (auto el : src | std::views::reverse) {
     auto el_byte = static_cast<std::uint8_t>(el >> (byte * bits));
     --counts.at(el_byte);
     dst[counts.at(el_byte)] = el;
@@ -220,7 +219,7 @@ constexpr auto radix_sort(container_type &arr) -> void {
   return nums;
 }
 
-auto run([[maybe_unused]] std::span<char *> args) -> void {
+auto run() -> void {
   std::size_t n_len = 0;
   value_type a_param = 0;
   value_type b_param = 0;
@@ -236,11 +235,11 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-extern "C++" auto main(int argc, char **argv) -> int {
+extern "C++" auto main() -> int {
   std::ios_base::sync_with_stdio(false);
   std::cin.tie(nullptr);
   try {
-    cpp_contests::run(std::span(argv, static_cast<std::size_t>(argc)));
+    cpp_contests::run();
   } catch (std::exception const &e) {
     std::cerr << e.what() << "\n";
     return 1;

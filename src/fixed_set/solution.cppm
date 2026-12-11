@@ -11,6 +11,7 @@ module;
 #include <optional>
 #include <print>
 #include <random>
+#include <ranges>
 #include <span>
 #include <utility>
 #include <vector>
@@ -141,8 +142,8 @@ public:
     hash_ = find_hash(generate, [&](const HashFunction &hash) -> bool { return try_initialize(keys, hash, buckets); });
     std::vector<SecondaryTable>{}.swap(tables_);
     tables_.resize(buckets.size());
-    for (std::size_t idx = 0; idx < buckets.size(); ++idx) {
-      tables_[idx].initialize(buckets[idx], generate);
+    for (auto &&[table, bucket] : std::views::zip(tables_, buckets)) {
+      table.initialize(bucket, generate);
     }
   }
 
@@ -179,7 +180,7 @@ auto print_requests_response(const std::vector<bool> &request_answers) -> void {
   }
 }
 
-auto run([[maybe_unused]] std::span<char *> args) -> void {
+auto run() -> void {
   auto keys = read_sequence();
   auto requests = read_sequence();
   FixedSet set;
@@ -192,11 +193,11 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-extern "C++" auto main(int argc, char **argv) -> int {
+extern "C++" auto main() -> int {
   std::ios_base::sync_with_stdio(false);
   std::cin.tie(nullptr);
   try {
-    cpp_contests::run(std::span(argv, static_cast<std::size_t>(argc)));
+    cpp_contests::run();
   } catch (const std::exception &e) {
     std::cerr << e.what() << "\n";
     return 1;

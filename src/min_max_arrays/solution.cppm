@@ -17,7 +17,7 @@ export module min_max_arrays;
 namespace cpp_contests {
 namespace {
 
-[[nodiscard]] constexpr auto solve(std::span<int32_t const> a_inc, std::span<int32_t const> b_dec) noexcept
+[[nodiscard]] constexpr auto solve(std::span<const std::int32_t> a_inc, std::span<const std::int32_t> b_dec) noexcept
     -> std::size_t {
   auto diff = std::views::zip_transform(std::minus<int>{}, a_inc, b_dec);
   const std::size_t idx = std::ranges::lower_bound(diff, 0) - diff.begin();
@@ -33,7 +33,7 @@ namespace {
   return idx;
 }
 
-auto run([[maybe_unused]] std::span<char *> args) -> void {
+auto run() -> void {
   std::size_t n_len = 0;
   std::size_t m_len = 0;
   std::size_t len = 0;
@@ -41,8 +41,8 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
   std::cin >> n_len >> m_len >> len;
 
-  std::vector<int32_t> a_inc(n_len * len);
-  std::vector<int32_t> b_dec(m_len * len);
+  std::vector<std::int32_t> a_inc(n_len * len);
+  std::vector<std::int32_t> b_dec(m_len * len);
 
   for (auto &num : a_inc) {
     std::cin >> num;
@@ -54,17 +54,16 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
   std::vector<std::size_t> its(q_queries);
   std::vector<std::size_t> jts(q_queries);
 
-  for (std::size_t qt = 0; qt < q_queries; ++qt) {
-    std::cin >> its[qt] >> jts[qt];
+  for (auto &&[ith, jth] : std::views::zip(its, jts)) {
+    std::cin >> ith >> jth;
   }
   std::vector<std::size_t> results(q_queries);
 
-  for (std::size_t qt = 0; qt < q_queries; ++qt) {
-    auto res = solve(std::span{&a_inc[(its[qt] - 1) * len], len}, std::span{&b_dec[(jts[qt] - 1) * len], len}) + 1;
-    results[qt] = res;
+  for (auto &&[ith, jth, res] : std::views::zip(its, jts, results)) {
+    res = solve(std::span{a_inc}.subspan((ith - 1) * len, len), std::span{b_dec}.subspan((jth - 1) * len, len)) + 1;
   }
-  for (std::size_t qt = 0; qt < q_queries; ++qt) {
-    std::print("{} ", results[qt]);
+  for (auto res : results) {
+    std::print("{} ", res);
   }
 }
 
@@ -73,11 +72,11 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-extern "C++" auto main(int argc, char **argv) -> int {
+extern "C++" auto main() -> int {
   std::ios_base::sync_with_stdio(false);
   std::cin.tie(nullptr);
   try {
-    cpp_contests::run(std::span(argv, static_cast<std::size_t>(argc)));
+    cpp_contests::run();
   } catch (std::exception const &e) {
     std::cerr << e.what() << "\n";
     return 1;

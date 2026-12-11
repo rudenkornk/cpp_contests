@@ -6,12 +6,14 @@ module;
 #include <iostream>
 #include <limits>
 #include <print>
+#include <ranges>
 #include <span>
 #include <utility>
 #include <vector>
 
 export module longest_alternating_seq;
 
+namespace cpp_contests {
 namespace {
 
 constexpr auto kMax = std::numeric_limits<std::size_t>::max();
@@ -35,7 +37,7 @@ auto print(std::span<const std::int32_t> nums, std::span<const Info> ups, std::s
 }
 
 // NOLINTNEXTLINE(readability-function-size)
-auto run([[maybe_unused]] std::span<char *> args) -> void {
+auto run() -> void {
   std::size_t len = 0;
   std::cin >> len;
   std::vector<std::int32_t> nums(len);
@@ -46,7 +48,7 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
   std::vector<Info> ups(len);
   std::vector<Info> downs(len);
 
-  for (std::size_t idx = len - 1; idx != kMax; --idx) {
+  for (auto idx : std::views::iota(std::size_t{0}, len) | std::views::reverse) {
     auto el = nums[idx];
     auto best_up = Info{.len = 1, .prev = kMax};
     auto best_down = Info{.len = 1, .prev = kMax};
@@ -73,14 +75,15 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
   print(std::span(nums), std::span(ups), std::span(downs));
 }
 } // namespace
+} // namespace cpp_contests
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-extern "C++" auto main(int argc, char **argv) -> int {
+extern "C++" auto main() -> int {
   std::ios_base::sync_with_stdio(false);
   std::cin.tie(nullptr);
   try {
-    run(std::span(argv, static_cast<std::size_t>(argc)));
+    cpp_contests::run();
   } catch (std::exception const &e) {
     std::cerr << e.what() << "\n";
     return 1;
