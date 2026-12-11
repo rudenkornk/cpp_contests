@@ -102,7 +102,7 @@ private:
 
 public:
   PriorityQueue() = default;
-  explicit PriorityQueue(Container container = Container{}, Compare compare = Compare{})
+  explicit PriorityQueue(Container container, Compare compare = Compare{})
       : cont_(std::move(container)), comp_(std::move(compare)) {
     auto idx = cont_.size() / 2;
     while (idx > 0) {

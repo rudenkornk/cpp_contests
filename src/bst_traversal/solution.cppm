@@ -48,13 +48,13 @@ struct Tree {
       std::invoke(callable, node);
     }
     if (node.left != kNoChild) {
-      recursive_walk<TraversalOrder>(std::forward<Fn>(callable), node.value);
+      recursive_walk<TraversalOrder>(callable, node.left);
     }
     if constexpr (TraversalOrder == Order::In) {
       std::invoke(callable, node);
     }
     if (node.right != kNoChild) {
-      recursive_walk<TraversalOrder>(std::forward<Fn>(callable), node.value);
+      recursive_walk<TraversalOrder>(callable, node.right);
     }
     if constexpr (TraversalOrder == Order::Post) {
       std::invoke(callable, node);

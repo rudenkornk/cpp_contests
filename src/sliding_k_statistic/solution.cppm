@@ -22,7 +22,7 @@ struct Pos {
   std::size_t index;
 
   auto operator<(Pos const &other) const -> bool { return std::tie(value, other.index) < std::tie(other.value, index); }
-  auto operator>(Pos const &other) const -> bool { return !(operator<(other)); }
+  auto operator>(Pos const &other) const -> bool { return other < *this; }
 };
 // NOLINTEND(misc-non-private-member-variables-in-classes)
 
