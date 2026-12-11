@@ -5,14 +5,16 @@ module;
 #include <cstdint>
 #include <exception>
 #include <iostream>
+#include <limits>
+#include <optional>
 #include <print>
 #include <ranges>
-#include <set>
 #include <utility>
 #include <vector>
 
 export module artifacts;
 
+namespace cpp_contests {
 namespace {
 // Keep the sliding-window state and its advance operation in one place.
 // NOLINTNEXTLINE(readability-function-size)
@@ -22,51 +24,39 @@ auto solution() -> void {
 
   std::cin >> n_epochs >> m_arts;
 
-  std::vector<std::uint64_t> arts(n_epochs * m_arts);
-  for (std::size_t i = 0; i < n_epochs * m_arts; ++i) {
-    std::cin >> arts[i];
-  }
-
-  // a[EPOCH * num_arts + i_art]
-
   std::vector<std::pair<std::uint64_t, std::size_t>> tagged(m_arts * n_epochs);
-  auto indexed = std::ranges::views::zip(arts, std::views::iota(std::size_t{0}));
-
-  std::ranges::transform(indexed, tagged.begin(), [m_arts](auto &&pair) -> std::pair<std::uint64_t, std::size_t> {
-    auto [art, idx] = pair;
-    return {art, idx / m_arts};
-  });
+  for (auto [idx, item] : std::views::enumerate(tagged)) {
+    std::cin >> item.first;
+    item.second = static_cast<std::size_t>(idx) / m_arts;
+  }
 
   std::ranges::sort(tagged);
 
   std::vector<std::size_t> epoch_counters(n_epochs);
 
-  // ------------  Initialization block. -------------------
-  std::set<std::size_t> seen_epochs;
+  std::size_t covered_epochs = 0;
 
   std::size_t begin_ptr = 0;
-  std::size_t end_ptr = -1;
-  while (seen_epochs.size() < n_epochs) {
-    ++end_ptr;
+  std::size_t end_ptr = 0;
+  while (covered_epochs < n_epochs) {
     const auto &[art, epoch] = tagged[end_ptr];
+    covered_epochs += static_cast<std::size_t>(epoch_counters[epoch] == 0);
     ++epoch_counters[epoch];
-    seen_epochs.insert(epoch);
+    ++end_ptr;
   }
+  --end_ptr;
 
   std::size_t optimal_begin = begin_ptr;
   std::size_t optimal_end = end_ptr;
-  std::uint64_t optimal_score = -1;
-  std::size_t last_being_art = -1;
-  // ----------- Compute block. -------------------
+  auto optimal_score = std::numeric_limits<std::uint64_t>::max();
+  std::optional<std::uint64_t> last_being_art;
 
   auto advance = [&]() -> bool {
     while (last_being_art == tagged[begin_ptr].first) {
       const auto &[_art, epoch] = tagged[begin_ptr];
       if (epoch_counters[epoch] > 0) {
         --epoch_counters[epoch];
-        if (epoch_counters[epoch] == 0) {
-          seen_epochs.erase(epoch);
-        }
+        covered_epochs -= static_cast<std::size_t>(epoch_counters[epoch] == 0);
       }
       ++begin_ptr;
       if (begin_ptr == tagged.size()) {
@@ -77,15 +67,15 @@ auto solution() -> void {
 
     end_ptr = std::max(begin_ptr, end_ptr);
 
-    while (seen_epochs.size() < n_epochs) {
+    while (covered_epochs < n_epochs) {
       ++end_ptr;
       if (end_ptr == tagged.size()) {
         return false;
       }
 
       const auto &[art, epoch] = tagged[end_ptr];
+      covered_epochs += static_cast<std::size_t>(epoch_counters[epoch] == 0);
       ++epoch_counters[epoch];
-      seen_epochs.insert(epoch);
     }
     return true;
   };
@@ -99,24 +89,25 @@ auto solution() -> void {
     }
   }
 
-  seen_epochs.clear();
+  auto seen_epochs = std::vector<bool>(n_epochs, false);
   for (std::size_t i = optimal_begin; i <= optimal_end; ++i) {
     const auto &[art, epoch] = tagged[i];
 
-    if (seen_epochs.contains(epoch)) {
+    if (seen_epochs[epoch]) {
       continue;
     }
     std::print("{} ", art);
-    seen_epochs.insert(epoch);
+    seen_epochs[epoch] = true;
   }
 }
 } // namespace
+} // namespace cpp_contests
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
 extern "C++" auto main() -> int {
   try {
-    solution();
+    cpp_contests::solution();
   } catch (std::exception const &e) {
     std::cerr << e.what() << "\n";
     return 1;

@@ -8,6 +8,7 @@ module;
 #include <functional>
 #include <iostream>
 #include <print>
+#include <ranges>
 #include <span>
 #include <vector>
 
@@ -17,7 +18,7 @@ namespace cpp_contests {
 namespace {
 
 // NOLINTNEXTLINE(readability-function-size)
-auto solve(std::span<int32_t const> nums, std::vector<bool> const &right) -> void {
+auto solve(std::span<const std::int32_t> nums, std::vector<bool> const &right) -> void {
   std::size_t l_ptr = 0;
   std::size_t r_ptr = 0;
 
@@ -29,9 +30,9 @@ auto solve(std::span<int32_t const> nums, std::vector<bool> const &right) -> voi
     if (next_right) {
       ++r_ptr;
       auto el = nums[r_ptr];
+      auto active = maxs | std::views::drop(maxs_begin);
       auto lower =
-          std::ranges::lower_bound(maxs.begin() + static_cast<int64_t>(maxs_begin), maxs.end(), el,
-                                   std::greater<int32_t>{}, [&nums](std::size_t idx) -> int { return nums[idx]; });
+          std::ranges::lower_bound(active, el, std::greater<>{}, [&nums](std::size_t idx) -> int { return nums[idx]; });
       maxs.erase(lower, maxs.end());
       maxs.push_back(r_ptr);
     } else {
@@ -44,13 +45,13 @@ auto solve(std::span<int32_t const> nums, std::vector<bool> const &right) -> voi
   }
 }
 
-auto run([[maybe_unused]] std::span<char *> args) -> void {
+auto run() -> void {
   std::size_t n_len = 0;
   std::size_t m_len = 0;
 
   std::cin >> n_len;
 
-  std::vector<int32_t> nums(n_len);
+  std::vector<std::int32_t> nums(n_len);
 
   for (auto &num : nums) {
     std::cin >> num;
@@ -71,11 +72,11 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-extern "C++" auto main(int argc, char **argv) -> int {
+extern "C++" auto main() -> int {
   std::ios_base::sync_with_stdio(false);
   std::cin.tie(nullptr);
   try {
-    cpp_contests::run(std::span(argv, static_cast<std::size_t>(argc)));
+    cpp_contests::run();
   } catch (std::exception const &e) {
     std::cerr << e.what() << "\n";
     return 1;

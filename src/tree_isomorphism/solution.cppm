@@ -11,7 +11,7 @@ module;
 #include <numeric>
 #include <optional>
 #include <print>
-#include <span>
+#include <ranges>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -22,7 +22,7 @@ export module tree_isomorphism;
 namespace cpp_contests {
 namespace {
 
-using city = uint32_t;
+using city = std::uint32_t;
 using tree = std::vector<std::vector<city>>;
 
 auto constexpr kDebug = false;
@@ -31,14 +31,13 @@ template <typename T, typename Compare = std::less<T>>
 auto sort_permutation(const std::vector<T> &vec, Compare compare = Compare{}) -> std::vector<std::size_t> {
   std::vector<std::size_t> perm(vec.size());
   std::ranges::iota(perm, 0);
-  std::sort(perm.begin(), perm.end(),
-            [&](std::size_t lhs, std::size_t rhs) -> auto { return compare(vec[lhs], vec[rhs]); });
+  std::ranges::sort(perm, compare, [&](std::size_t idx) -> const T & { return vec[idx]; });
   return perm;
 }
 
 template <typename T> auto permute(const std::vector<T> &vec, const std::vector<std::size_t> &perm) -> std::vector<T> {
   std::vector<T> sorted_vec(vec.size());
-  std::transform(perm.begin(), perm.end(), sorted_vec.begin(), [&](std::size_t idx) -> auto { return vec[idx]; });
+  std::ranges::transform(perm, sorted_vec.begin(), [&](std::size_t idx) -> const T & { return vec[idx]; });
   return sorted_vec;
 }
 
@@ -113,9 +112,7 @@ struct Result {
       for (auto &&neighbor : input_tree[leaf]) {
         raw_labels[neighbor].push_back(labels[leaf]);
         if (--degrees[neighbor] == 1) {
-          if (degrees[neighbor] == 1) {
-            next_leaves.push_back(neighbor);
-          }
+          next_leaves.push_back(neighbor);
         }
       }
     }
@@ -135,11 +132,11 @@ struct Result {
     new_raw_labels = permute(new_raw_labels, perm);
 
     // Sorted, now generate new labels.
-    for (std::size_t idx = 0; idx < next_leaves.size(); ++idx) {
-      if (new_raw_labels[idx] != label_map.back()) {
-        label_map.push_back(new_raw_labels[idx]);
+    for (auto const &[leaf, raw_label] : std::views::zip(next_leaves, new_raw_labels)) {
+      if (raw_label != label_map.back()) {
+        label_map.push_back(raw_label);
       }
-      labels[next_leaves[idx]] = static_cast<city>(label_map.size() - 1);
+      labels[leaf] = static_cast<city>(label_map.size() - 1);
     }
 
     // Save roots.
@@ -150,7 +147,7 @@ struct Result {
       }
     }
 
-    leaves = std::move(next_leaves);
+    std::swap(leaves, next_leaves);
   }
 
   // For convenience, also generate a mapping from label to cities with that label.
@@ -245,7 +242,7 @@ auto solve(tree const &x_tree, tree const &y_tree) -> void {
   }
 }
 
-auto run([[maybe_unused]] std::span<char *> args) -> void {
+auto run() -> void {
   std::size_t n_len = 0;
 
   std::cin >> n_len;
@@ -279,11 +276,11 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-extern "C++" auto main(int argc, char **argv) -> int {
+extern "C++" auto main() -> int {
   std::ios_base::sync_with_stdio(false);
   std::cin.tie(nullptr);
   try {
-    cpp_contests::run(std::span(argv, static_cast<std::size_t>(argc)));
+    cpp_contests::run();
   } catch (std::exception const &e) {
     std::cerr << e.what() << "\n";
     return 1;

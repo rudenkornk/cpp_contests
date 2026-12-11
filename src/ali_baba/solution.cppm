@@ -17,21 +17,21 @@ namespace cpp_contests {
 namespace {
 
 struct Coin {
-  int32_t x;
-  int32_t time;
+  std::int32_t x;
+  std::int32_t time;
 };
 
 struct Time {
-  int32_t l;
-  int32_t r;
+  std::int32_t l;
+  std::int32_t r;
 };
 
-auto constexpr kMax = std::numeric_limits<int32_t>::max();
+auto constexpr kMax = std::numeric_limits<std::int32_t>::max();
 auto constexpr kDebug = false;
 
 // NOLINTBEGIN(readability-function-size,
 // readability-function-cognitive-complexity)
-[[nodiscard]] constexpr auto solve(std::span<Coin> coins) -> int32_t {
+[[nodiscard]] constexpr auto solve(std::span<Coin> coins) -> std::int32_t {
   // NOLINTEND(readability-function-size,
   // readability-function-cognitive-complexity)
   auto len = coins.size();
@@ -111,7 +111,7 @@ auto constexpr kDebug = false;
   return std::min(res.l, res.r);
 }
 
-auto run([[maybe_unused]] std::span<char *> args) -> void {
+auto run() -> void {
   std::size_t n_len = 0;
 
   std::cin >> n_len;
@@ -134,11 +134,11 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-extern "C++" auto main(int argc, char **argv) -> int {
+extern "C++" auto main() -> int {
   std::ios_base::sync_with_stdio(false);
   std::cin.tie(nullptr);
   try {
-    cpp_contests::run(std::span(argv, static_cast<std::size_t>(argc)));
+    cpp_contests::run();
   } catch (std::exception const &e) {
     std::cerr << e.what() << "\n";
     return 1;

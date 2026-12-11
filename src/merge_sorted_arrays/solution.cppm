@@ -140,13 +140,13 @@ public:
 static_assert(std::default_initializable<PriorityQueue<int>>);
 
 struct ArrPtr {
-  int32_t val;
+  std::int32_t val;
   std::size_t arr;
   std::size_t idx;
 };
 
-[[nodiscard]] constexpr auto solve(std::span<const int32_t> nums, std::size_t n_len, std::size_t m_len)
-    -> std::vector<int32_t> {
+[[nodiscard]] constexpr auto solve(std::span<const std::int32_t> nums, std::size_t n_len, std::size_t m_len)
+    -> std::vector<std::int32_t> {
   auto mins_vec = std::vector<ArrPtr>(n_len);
   for (std::size_t i = 0; i < n_len; ++i) {
     mins_vec[i] = ArrPtr{.val = nums[i * m_len], .arr = i, .idx = 0};
@@ -155,7 +155,7 @@ struct ArrPtr {
   auto compare = [](const ArrPtr &lhs, const ArrPtr &rhs) noexcept -> bool { return lhs.val > rhs.val; };
   auto mins = PriorityQueue<ArrPtr, std::vector<ArrPtr>, decltype(compare)>(std::move(mins_vec), compare);
 
-  auto result = std::vector<int32_t>();
+  auto result = std::vector<std::int32_t>();
   result.reserve(n_len * m_len);
 
   while (!mins.empty()) {
@@ -174,13 +174,13 @@ struct ArrPtr {
   return result;
 }
 
-auto run([[maybe_unused]] std::span<char *> args) -> void {
+auto run() -> void {
   std::size_t n_len = 0;
   std::size_t m_len = 0;
 
   std::cin >> n_len >> m_len;
 
-  std::vector<int32_t> nums(n_len * m_len);
+  std::vector<std::int32_t> nums(n_len * m_len);
 
   for (auto &num : nums) {
     std::cin >> num;
@@ -197,11 +197,11 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-extern "C++" auto main(int argc, char **argv) -> int {
+extern "C++" auto main() -> int {
   std::ios_base::sync_with_stdio(false);
   std::cin.tie(nullptr);
   try {
-    cpp_contests::run(std::span(argv, static_cast<std::size_t>(argc)));
+    cpp_contests::run();
   } catch (std::exception const &e) {
     std::cerr << e.what() << "\n";
     return 1;

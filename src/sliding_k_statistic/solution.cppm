@@ -6,7 +6,6 @@ module;
 #include <iostream>
 #include <print>
 #include <queue>
-#include <span>
 #include <tuple>
 #include <vector>
 
@@ -53,15 +52,9 @@ using max_heap = std::priority_queue<Pos>;
   std::println();
 }
 
-auto keep_max(max_heap &max_heap, std::size_t left) -> void {
-  while (!max_heap.empty() && max_heap.top().index < left) {
-    max_heap.pop();
-  }
-}
-
-auto keep_min(min_heap &min_heap, std::size_t left) -> void {
-  while (!min_heap.empty() && min_heap.top().index < left) {
-    min_heap.pop();
+template <typename Heap> auto discard_expired(Heap &heap, std::size_t left) -> void {
+  while (!heap.empty() && heap.top().index < left) {
+    heap.pop();
   }
 }
 
@@ -70,7 +63,7 @@ auto transfuse(max_heap &max_heap, min_heap &min_heap, std::size_t &real_size, s
   max_heap.pop();
   --real_size;
   min_heap.push(top);
-  keep_max(max_heap, left);
+  discard_expired(max_heap, left);
 }
 
 auto transfuse_back(max_heap &max_heap, min_heap &min_heap, std::size_t &real_size, std::size_t left) -> bool {
@@ -81,7 +74,7 @@ auto transfuse_back(max_heap &max_heap, min_heap &min_heap, std::size_t &real_si
   min_heap.pop();
   max_heap.push(top);
   ++real_size;
-  keep_min(min_heap, left);
+  discard_expired(min_heap, left);
   return true;
 }
 
@@ -105,7 +98,7 @@ auto add(max_heap &max_heap, min_heap &min_heap, std::size_t &real_size, std::si
 // NOLINTNEXTLINE(readability-function-size)
 auto remove(max_heap &max_heap, min_heap &min_heap, std::size_t &real_size, Pos element, std::size_t left) -> void {
   if (element.value > max_heap.top().value) {
-    keep_min(min_heap, left);
+    discard_expired(min_heap, left);
     return;
   }
   if (element.value < max_heap.top().value) {
@@ -121,13 +114,13 @@ auto remove(max_heap &max_heap, min_heap &min_heap, std::size_t &real_size, Pos 
   if (max_heap.top().index < left) {
     max_heap.pop();
     --real_size;
-    keep_max(max_heap, left);
+    discard_expired(max_heap, left);
     transfuse_back(max_heap, min_heap, real_size, left);
     return;
   }
   // Top element of max_heap is valid.
   // It is possible that top element of min_heap became invalid then.
-  keep_min(min_heap, left);
+  discard_expired(min_heap, left);
 }
 
 auto solve(std::vector<int> const &nums, std::vector<bool> const &is_forward, std::size_t k_len) -> void {
@@ -162,7 +155,7 @@ auto solve(std::vector<int> const &nums, std::vector<bool> const &is_forward, st
   }
 }
 
-auto run([[maybe_unused]] std::span<char *> args) -> void {
+auto run() -> void {
   std::size_t n_len = 0;
   std::size_t m_len = 0;
   std::size_t k_len = 0;
@@ -188,11 +181,11 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-extern "C++" auto main(int argc, char **argv) -> int {
+extern "C++" auto main() -> int {
   std::ios_base::sync_with_stdio(false);
   std::cin.tie(nullptr);
   try {
-    cpp_contests::run(std::span(argv, static_cast<std::size_t>(argc)));
+    cpp_contests::run();
   } catch (std::exception const &e) {
     std::cerr << e.what() << "\n";
     return 1;

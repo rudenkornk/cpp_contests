@@ -8,6 +8,7 @@ module;
 #include <functional>
 #include <iostream>
 #include <print>
+#include <ranges>
 #include <span>
 #include <unordered_map>
 #include <vector>
@@ -19,7 +20,7 @@ namespace {
 
 auto constexpr kModulo = 123'456'789;
 
-using counter = uint16_t;
+using counter = std::uint16_t;
 using counters = std::vector<counter>;
 
 struct VectorHasher {
@@ -35,24 +36,12 @@ struct VectorHasher {
   }
 };
 
-using cache_type = std::unordered_map<counters, uint64_t, VectorHasher>;
+using cache_type = std::unordered_map<counters, std::uint64_t, VectorHasher>;
 
 [[nodiscard]] constexpr auto arr_to_counts(std::span<const int> arr) -> counters {
-  auto counts = counters{};
-
-  auto last = arr.front();
-  std::size_t count = 0;
-  for (auto &&num : arr) {
-    if (num == last) {
-      ++count;
-    } else {
-      counts.push_back(count);
-      last = num;
-      count = 1;
-    }
-  }
-  counts.push_back(count);
-  return counts;
+  return arr | std::views::chunk_by(std::ranges::equal_to{}) |
+         std::views::transform([](auto group) -> counter { return static_cast<counter>(group.size()); }) |
+         std::ranges::to<counters>();
 }
 
 [[nodiscard]] constexpr auto split(counters const &counts, std::size_t idx) -> std::pair<counters, counters> {
@@ -67,15 +56,15 @@ using cache_type = std::unordered_map<counters, uint64_t, VectorHasher>;
   return {left, right};
 }
 
-auto trees(counters const &counts, cache_type &cache) -> uint64_t { // NOLINT(misc-no-recursion)
+[[nodiscard]] auto trees(counters const &counts, cache_type &cache) -> std::uint64_t { // NOLINT(misc-no-recursion)
   if (counts.size() <= 1) {
     return 1;
   }
-  if (cache.contains(counts)) {
-    return cache[counts];
+  if (auto it = cache.find(counts); it != cache.end()) {
+    return it->second;
   }
 
-  auto total = uint64_t{0};
+  auto total = std::uint64_t{0};
   for (std::size_t idx = 0; idx < counts.size(); ++idx) {
     auto [left, right] = split(counts, idx);
     total += trees(left, cache) * trees(right, cache);
@@ -92,7 +81,7 @@ auto solve(std::span<int> const arr) -> void {
   std::println("{}", trees(counts, cache));
 }
 
-auto run([[maybe_unused]] std::span<char *> args) -> void {
+auto run() -> void {
   std::size_t n_len = 0;
 
   std::cin >> n_len;
@@ -110,11 +99,11 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-extern "C++" auto main(int argc, char **argv) -> int {
+extern "C++" auto main() -> int {
   std::ios_base::sync_with_stdio(false);
   std::cin.tie(nullptr);
   try {
-    cpp_contests::run(std::span(argv, static_cast<std::size_t>(argc)));
+    cpp_contests::run();
   } catch (std::exception const &e) {
     std::cerr << e.what() << "\n";
     return 1;

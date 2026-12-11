@@ -135,7 +135,7 @@ struct Tree final {
 // NOLINTEND(misc-non-private-member-variables-in-classes)
 
 // NOLINTNEXTLINE(readability-function-size)
-[[nodiscard]] auto construct(std::span<const uint32_t> arr) -> Tree {
+[[nodiscard]] auto construct(std::span<const std::uint32_t> arr) -> Tree {
   auto raw = std::vector<Node>();
   raw.reserve(arr.size());
 
@@ -163,7 +163,7 @@ struct Tree final {
   return Tree{.tree = std::move(raw)};
 }
 
-auto solve(std::span<const uint32_t> arr) -> void {
+auto solve(std::span<const std::uint32_t> arr) -> void {
   if (arr.empty()) {
     return;
   }
@@ -174,11 +174,11 @@ auto solve(std::span<const uint32_t> arr) -> void {
   tree.walk<Order::In>([](const Node &node) -> void { std::print("{} ", node.value); });
 }
 
-auto run([[maybe_unused]] std::span<char *> args) -> void {
+auto run() -> void {
   std::size_t n_len = 0;
 
   std::cin >> n_len;
-  auto arr = std::vector<uint32_t>(n_len);
+  auto arr = std::vector<std::uint32_t>(n_len);
 
   for (auto &value : arr) {
     std::cin >> value;
@@ -191,11 +191,11 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-extern "C++" auto main(int argc, char **argv) -> int {
+extern "C++" auto main() -> int {
   std::ios_base::sync_with_stdio(false);
   std::cin.tie(nullptr);
   try {
-    cpp_contests::run(std::span(argv, static_cast<std::size_t>(argc)));
+    cpp_contests::run();
   } catch (std::exception const &e) {
     std::cerr << e.what() << "\n";
     return 1;

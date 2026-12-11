@@ -6,19 +6,22 @@ module;
 #include <cstdint>
 #include <exception>
 #include <iostream>
+#include <numeric>
 #include <print>
+#include <ranges>
 #include <span>
 #include <vector>
 
 export module minimal_covering_circle;
 
+namespace cpp_contests {
 namespace {
 
 auto constexpr kEps = 0.00001;
 
 struct Point {
-  int16_t x;
-  int16_t y;
+  std::int16_t x;
+  std::int16_t y;
 };
 
 struct Bracket {
@@ -27,16 +30,16 @@ struct Bracket {
 };
 
 [[nodiscard]] auto max_r(std::span<Point const> coords) -> double {
-  auto rads = std::vector<double>(coords.size());
-  std::ranges::transform(coords, rads.begin(), [](Point const &point) -> double {
-    return static_cast<double>((point.x * point.x) + (point.y * point.y));
-  });
+  auto rads = coords | std::views::transform([](Point const &point) -> double {
+                return static_cast<double>((point.x * point.x) + (point.y * point.y));
+              });
 
   return std::sqrt(std::ranges::max(rads));
 }
 
 [[nodiscard]] auto get_brackets(std::span<Point const> coords, double rad) -> std::vector<Bracket> {
   auto brackets = std::vector<Bracket>();
+  brackets.reserve(2 * coords.size());
   for (auto point : coords) {
     if (point.y > rad) {
       continue;
@@ -73,7 +76,7 @@ struct Bracket {
   auto iter = 0;
 
   while ((right - left > kEps) && iter < k_max_iter) {
-    auto mid = (left + right) / 2;
+    auto mid = std::midpoint(left, right);
     if (fit(coords, k_len, mid)) {
       right = mid;
     } else {
@@ -85,7 +88,7 @@ struct Bracket {
   return right;
 }
 
-auto run([[maybe_unused]] std::span<char *> args) -> void {
+auto run() -> void {
   std::size_t n_len = 0;
   std::size_t k_len = 0;
 
@@ -95,7 +98,7 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
   for (auto &point : coords) {
     std::cin >> point.x >> point.y;
-    point.y = static_cast<int16_t>(std::abs(point.y));
+    point.y = static_cast<std::int16_t>(std::abs(point.y));
   }
 
   auto result = solve(coords, k_len);
@@ -103,14 +106,15 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 }
 
 } // namespace
+} // namespace cpp_contests
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-extern "C++" auto main(int argc, char **argv) -> int {
+extern "C++" auto main() -> int {
   std::ios_base::sync_with_stdio(false);
   std::cin.tie(nullptr);
   try {
-    run(std::span(argv, static_cast<std::size_t>(argc)));
+    cpp_contests::run();
   } catch (std::exception const &e) {
     std::cerr << e.what() << "\n";
     return 1;

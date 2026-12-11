@@ -9,7 +9,6 @@ module;
 #include <iostream>
 #include <optional>
 #include <print>
-#include <span>
 #include <vector>
 
 export module external_rectangles;
@@ -19,10 +18,10 @@ namespace {
 
 // NOLINTBEGIN(misc-non-private-member-variables-in-classes)
 struct Rect {
-  int32_t x1;
-  int32_t x2;
-  int32_t y1;
-  int32_t y2;
+  std::int32_t x1;
+  std::int32_t x2;
+  std::int32_t y1;
+  std::int32_t y2;
 
   constexpr auto normalize() noexcept -> void {
     if (x1 > x2) {
@@ -35,14 +34,10 @@ struct Rect {
 };
 // NOLINTEND(misc-non-private-member-variables-in-classes)
 
-struct LowerCmp {
-  auto operator()(Rect const &lhs, Rect const &rhs) const -> bool { return lhs.y1 < rhs.y1; }
-};
-
 struct Boundary {
   Rect rect;
   std::size_t y_idx;
-  int32_t boundary;
+  std::int32_t boundary;
   bool opening;
 };
 
@@ -102,7 +97,7 @@ struct SegmentTree final {
 
 [[nodiscard]] constexpr auto solve(std::vector<Rect> const &rects) -> std::size_t {
   auto verts = rects;
-  std::ranges::sort(verts, LowerCmp{});
+  std::ranges::sort(verts, {}, &Rect::y1);
 
   auto pow2 = std::bit_ceil(verts.size());
   auto tree = SegmentTree{.tree = std::vector<bool>(pow2 * 2, false), .size = verts.size()};
@@ -113,7 +108,7 @@ struct SegmentTree final {
     boundaries.push_back({.rect = verts[idx], .y_idx = idx, .boundary = verts[idx].x1, .opening = true});
     boundaries.push_back({.rect = verts[idx], .y_idx = idx, .boundary = verts[idx].x2, .opening = false});
   }
-  std::ranges::sort(boundaries, {}, [](auto const &boundary) -> auto { return boundary.boundary; });
+  std::ranges::sort(boundaries, {}, &Boundary::boundary);
 
   std::size_t outers = 0;
   for (auto &&boundary : boundaries) {
@@ -122,7 +117,7 @@ struct SegmentTree final {
       tree.set_active(boundary.y_idx, false);
       continue;
     }
-    auto max_candidate_it = std::ranges::lower_bound(verts, boundary.rect, LowerCmp{});
+    auto max_candidate_it = std::ranges::lower_bound(verts, boundary.rect.y1, {}, &Rect::y1);
     auto last_active_idx = tree.last_active(max_candidate_it - verts.begin());
 
     if (!last_active_idx.has_value() || verts[last_active_idx.value()].y2 < boundary.rect.y2) {
@@ -134,7 +129,7 @@ struct SegmentTree final {
   return outers;
 }
 
-auto run([[maybe_unused]] std::span<char *> args) -> void {
+auto run() -> void {
   std::size_t n_len = 0;
 
   std::cin >> n_len;
@@ -153,11 +148,11 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpedantic"
-extern "C++" auto main(int argc, char **argv) -> int {
+extern "C++" auto main() -> int {
   std::ios_base::sync_with_stdio(false);
   std::cin.tie(nullptr);
   try {
-    cpp_contests::run(std::span(argv, static_cast<std::size_t>(argc)));
+    cpp_contests::run();
   } catch (std::exception const &e) {
     std::cerr << e.what() << "\n";
     return 1;
