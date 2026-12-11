@@ -7,6 +7,7 @@ module;
 #include <print>
 #include <queue>
 #include <span>
+#include <tuple>
 #include <vector>
 
 export module sliding_k_statistic;
@@ -21,10 +22,14 @@ struct Pos {
   int value;
   std::size_t index;
 
-  auto operator<(Pos const &other) const -> bool { return std::tie(value, other.index) < std::tie(other.value, index); }
-  auto operator>(Pos const &other) const -> bool { return other < *this; }
+  constexpr auto operator<(Pos const &other) const noexcept -> bool {
+    return std::tie(value, other.index) < std::tie(other.value, index);
+  }
+  constexpr auto operator>(Pos const &other) const noexcept -> bool { return other < *this; }
 };
 // NOLINTEND(misc-non-private-member-variables-in-classes)
+
+static_assert(!(Pos{} > Pos{}));
 
 using min_heap = std::priority_queue<Pos, std::vector<Pos>, std::greater<>>;
 using max_heap = std::priority_queue<Pos>;
@@ -48,19 +53,19 @@ using max_heap = std::priority_queue<Pos>;
   std::println();
 }
 
-auto keep_max(max_heap &max_heap, std::size_t left) {
+auto keep_max(max_heap &max_heap, std::size_t left) -> void {
   while (!max_heap.empty() && max_heap.top().index < left) {
     max_heap.pop();
   }
 }
 
-auto keep_min(min_heap &min_heap, std::size_t left) {
+auto keep_min(min_heap &min_heap, std::size_t left) -> void {
   while (!min_heap.empty() && min_heap.top().index < left) {
     min_heap.pop();
   }
 }
 
-auto transfuse(max_heap &max_heap, min_heap &min_heap, std::size_t &real_size, std::size_t left) {
+auto transfuse(max_heap &max_heap, min_heap &min_heap, std::size_t &real_size, std::size_t left) -> void {
   auto top = max_heap.top();
   max_heap.pop();
   --real_size;
@@ -166,13 +171,13 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
   auto nums = std::vector<int>(n_len);
   auto is_forward = std::vector<bool>(m_len);
-  for (std::size_t idx = 0; idx < n_len; ++idx) {
-    std::cin >> nums[idx];
+  for (auto &num : nums) {
+    std::cin >> num;
   }
-  for (std::size_t idx = 0; idx < m_len; ++idx) {
+  for (auto &&forward : is_forward) {
     char x = 0;
     std::cin >> x;
-    is_forward[idx] = (x == 'R');
+    forward = (x == 'R');
   }
 
   solve(nums, is_forward, k_len);

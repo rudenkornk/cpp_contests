@@ -18,19 +18,21 @@ namespace {
 
 auto constexpr kInf = std::numeric_limits<std::uint8_t>::max();
 
-class Board {
+class Board final {
   std::uint32_t state_;
   std::uint8_t width_;
   std::uint8_t height_;
 
 public:
   // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-  Board(std::uint32_t state, std::uint8_t width, std::uint8_t height) : state_{state}, width_{width}, height_{height} {}
+  constexpr Board(std::uint32_t state, std::uint8_t width, std::uint8_t height) noexcept
+      : state_{state}, width_{width}, height_{height} {}
 
   auto operator==(const Board &other) const -> bool = default;
 
   // NOLINTNEXTLINE(readability-function-size)
-  static auto chessboard(std::uint8_t width, std::uint8_t height, bool first_coin) -> Board {
+  [[nodiscard]] static constexpr auto chessboard(std::uint8_t width, std::uint8_t height, bool first_coin) noexcept
+      -> Board {
     std::uint32_t target = 0;
     for (std::size_t row = 0; row < height; ++row) {
       for (std::size_t col = 0; col < width; ++col) {
@@ -42,17 +44,17 @@ public:
     return Board{target, width, height};
   }
 
-  [[nodiscard]] auto state() const -> std::uint32_t { return state_; }
-  [[nodiscard]] auto width() const -> std::uint8_t { return width_; }
-  [[nodiscard]] auto height() const -> std::uint8_t { return height_; }
+  [[nodiscard]] constexpr auto state() const noexcept -> std::uint32_t { return state_; }
+  [[nodiscard]] constexpr auto width() const noexcept -> std::uint8_t { return width_; }
+  [[nodiscard]] constexpr auto height() const noexcept -> std::uint8_t { return height_; }
 
-  [[nodiscard]] auto mismatches(bool first_coin) const -> Board {
+  [[nodiscard]] constexpr auto mismatches(bool first_coin) const noexcept -> Board {
     auto target = chessboard(width_, height_, first_coin);
     return Board{state_ ^ target.state_, width_, height_};
   }
 
   // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-  [[nodiscard]] auto distance(std::uint8_t from, std::uint8_t dest) const -> std::uint8_t {
+  [[nodiscard]] constexpr auto distance(std::uint8_t from, std::uint8_t dest) const noexcept -> std::uint8_t {
     auto from_row = from / width_;
     auto from_col = from % width_;
     auto to_row = dest / width_;
@@ -64,7 +66,7 @@ public:
 };
 
 // NOLINTNEXTLINE(misc-no-recursion)
-auto rec_solve(Board mismatches, std::vector<std::uint8_t> &mem) -> std::uint8_t {
+[[nodiscard]] constexpr auto rec_solve(Board mismatches, std::vector<std::uint8_t> &mem) noexcept -> std::uint8_t {
   if (mismatches.state() == 0) {
     return 0;
   }
@@ -93,7 +95,7 @@ auto rec_solve(Board mismatches, std::vector<std::uint8_t> &mem) -> std::uint8_t
   return mindist;
 }
 
-auto solve(Board board) -> std::uint8_t {
+[[nodiscard]] constexpr auto solve(Board board) -> std::uint8_t {
   auto true_mismatches = board.mismatches(true);
   auto false_mismatches = board.mismatches(false);
 

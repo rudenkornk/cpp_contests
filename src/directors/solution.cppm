@@ -38,14 +38,14 @@ class DSU final {
   std::vector<Node> nodes_;
 
 public:
-  explicit DSU(std::size_t n) : nodes_(n) {
+  constexpr explicit DSU(std::size_t n) : nodes_(n) {
     for (employee_id emp = 0; emp < n; ++emp) {
       nodes_[emp].director = emp;
     }
   }
 
   // NOLINTNEXTLINE(misc-no-recursion)
-  auto root(employee_id emp) -> employee_id {
+  [[nodiscard]] constexpr auto root(employee_id emp) noexcept -> employee_id {
     // Ranks remain upper bounds on tree heights after path compression.
     if (nodes_[emp].parent == kNull) {
       return emp;
@@ -53,12 +53,12 @@ public:
     return nodes_[emp].parent = root(nodes_[emp].parent);
   }
 
-  auto director(employee_id emp) -> employee_id {
+  [[nodiscard]] constexpr auto director(employee_id emp) noexcept -> employee_id {
     auto emp_root = root(emp);
     return nodes_[emp_root].director;
   }
 
-  auto add_manager(employee_id emp, employee_id manager) -> bool {
+  [[nodiscard]] constexpr auto add_manager(employee_id emp, employee_id manager) noexcept -> bool {
     auto emp_root = root(emp);
     auto manager_root = root(manager);
     auto emp_director = nodes_[emp_root].director;
@@ -87,7 +87,7 @@ public:
   }
 };
 
-auto solve(std::span<const Query> queries, employee_id n_emps) -> std::vector<employee_id> {
+[[nodiscard]] constexpr auto solve(std::span<const Query> queries, employee_id n_emps) -> std::vector<employee_id> {
   auto dsu = DSU(n_emps);
   auto res = std::vector<employee_id>();
   res.reserve(queries.size());

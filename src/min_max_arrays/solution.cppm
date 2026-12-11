@@ -17,7 +17,8 @@ export module min_max_arrays;
 namespace cpp_contests {
 namespace {
 
-auto solve(std::span<int32_t const> a_inc, std::span<int32_t const> b_dec) -> std::size_t {
+[[nodiscard]] constexpr auto solve(std::span<int32_t const> a_inc, std::span<int32_t const> b_dec) noexcept
+    -> std::size_t {
   auto diff = std::views::zip_transform(std::minus<int>{}, a_inc, b_dec);
   const std::size_t idx = std::ranges::lower_bound(diff, 0) - diff.begin();
   if (idx == 0) {
@@ -43,11 +44,11 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
   std::vector<int32_t> a_inc(n_len * len);
   std::vector<int32_t> b_dec(m_len * len);
 
-  for (std::size_t i = 0; i < n_len * len; ++i) {
-    std::cin >> a_inc[i];
+  for (auto &num : a_inc) {
+    std::cin >> num;
   }
-  for (std::size_t i = 0; i < m_len * len; ++i) {
-    std::cin >> b_dec[i];
+  for (auto &num : b_dec) {
+    std::cin >> num;
   }
   std::cin >> q_queries;
   std::vector<std::size_t> its(q_queries);

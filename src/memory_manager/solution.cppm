@@ -39,16 +39,16 @@ struct FreeBlock {
   iterator_type iterator;
   // NOLINTEND(misc-non-private-member-variables-in-classes)
 
-  auto operator<(FreeBlock const &rhs) const noexcept -> bool {
+  constexpr auto operator<(FreeBlock const &rhs) const noexcept -> bool {
     return std::tie(size, rhs.end) < std::tie(rhs.size, end);
   }
 
-  auto static from_iterator(iterator_type const &iter) -> FreeBlock {
+  [[nodiscard]] static auto from_iterator(iterator_type const &iter) -> FreeBlock {
     return FreeBlock{.end = iter->end, .size = iter->size, .id = iter->id, .iterator = iter};
   }
 };
 
-auto pop(std::priority_queue<FreeBlock> &free_blocks, std::vector<bool> const &dead, int request)
+[[nodiscard]] auto pop(std::priority_queue<FreeBlock> &free_blocks, std::vector<bool> const &dead, int request)
     -> std::optional<FreeBlock> {
   while (true) {
     if (free_blocks.empty()) {
@@ -67,7 +67,7 @@ auto pop(std::priority_queue<FreeBlock> &free_blocks, std::vector<bool> const &d
   }
 }
 
-auto decrease(std::list<ListBlock> &list, iterator_type iterator, int request)
+[[nodiscard]] auto decrease(std::list<ListBlock> &list, iterator_type iterator, int request)
     -> std::pair<iterator_type, std::optional<iterator_type>> {
   auto &&element = *iterator;
   element.size -= request;
@@ -155,10 +155,10 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
   auto requests = std::vector<int>(m_len);
 
-  for (size_type i = 0; i < m_len; ++i) {
-    std::cin >> requests[i];
-    if (requests[i] < 0) {
-      ++requests[i];
+  for (auto &request : requests) {
+    std::cin >> request;
+    if (request < 0) {
+      ++request;
     }
   }
   solve(requests, n_len);

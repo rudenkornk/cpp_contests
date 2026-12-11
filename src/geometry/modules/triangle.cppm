@@ -38,7 +38,7 @@ public:
   [[nodiscard]] constexpr auto plane() const noexcept -> Plane const & { return plane_; }
 };
 
-constexpr auto intersects_side(Triangle const &triangle, Segment const &side) noexcept -> bool {
+[[nodiscard]] constexpr auto intersects_side(Triangle const &triangle, Segment const &side) noexcept -> bool {
   for (std::size_t j = 0; j < 3; ++j) {
     auto other = Segment(triangle[j % 3], triangle[(j + 1) % 3]);
     if (complanar_intersection(side, other)) {
@@ -61,7 +61,7 @@ namespace details {
 }
 } // namespace details
 
-constexpr auto complanar_intersects(Triangle const &t1, Triangle const &t2) noexcept -> bool {
+[[nodiscard]] constexpr auto complanar_intersects(Triangle const &t1, Triangle const &t2) noexcept -> bool {
   auto second_dist = t2.plane().dist();
   if (dot(t1.plane().normal(), t2.plane().normal()) < 0) {
     second_dist = -second_dist;
@@ -78,7 +78,8 @@ constexpr auto complanar_intersects(Triangle const &t1, Triangle const &t2) noex
   return details::contains_point(t1, t2[0]) || details::contains_point(t2, t1[0]);
 }
 
-constexpr auto complanar_intersection(Triangle const &t, Line const &l) -> std::optional<Segment> {
+[[nodiscard]] constexpr auto complanar_intersection(Triangle const &t, Line const &l) noexcept
+    -> std::optional<Segment> {
   vector<3, point> result{};
   std::size_t j = 0;
   for (std::size_t i = 0; i < 3; ++i) {
@@ -113,11 +114,12 @@ constexpr auto complanar_intersection(Triangle const &t, Line const &l) -> std::
   return Segment{.s = result[inds[0]], .e = result[inds[1]]};
 }
 
-constexpr auto complanar_intersection(Line const &l, Triangle const &t) -> std::optional<Segment> {
+[[nodiscard]] constexpr auto complanar_intersection(Line const &l, Triangle const &t) noexcept
+    -> std::optional<Segment> {
   return complanar_intersection(t, l);
 }
 
-constexpr auto intersection(Triangle const &t1, Triangle const &t2) noexcept -> std::optional<Segment> {
+[[nodiscard]] constexpr auto intersection(Triangle const &t1, Triangle const &t2) noexcept -> std::optional<Segment> {
   auto intersection_opt = intersection(t1.plane(), t2.plane());
   if (!intersection_opt) {
     // Triangles are complanar
@@ -156,7 +158,7 @@ constexpr auto intersection(Triangle const &t1, Triangle const &t2) noexcept -> 
   return std::nullopt;
 }
 
-constexpr auto intersects(Triangle const &t1, Triangle const &t2) noexcept -> bool {
+[[nodiscard]] constexpr auto intersects(Triangle const &t1, Triangle const &t2) noexcept -> bool {
   if (complanar(t1.plane(), t2.plane())) {
     return complanar_intersects(t1, t2);
   }

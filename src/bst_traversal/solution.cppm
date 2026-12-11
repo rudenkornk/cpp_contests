@@ -35,12 +35,12 @@ struct Node {
 
 // Callbacks are reused as lvalues throughout each traversal.
 // NOLINTBEGIN(cppcoreguidelines-missing-std-forward)
-struct Tree {
+struct Tree final {
   std::vector<Node> tree;
 
   template <Order TraversalOrder = Order::Pre, typename Fn>
-    requires std::invocable<Fn &, Node &>
-  auto recursive_walk(Fn &&callable, std::size_t idx = 0) -> void {
+    requires std::invocable<Fn &, const Node &>
+  auto recursive_walk(Fn &&callable, std::size_t idx = 0) const -> void {
     assert(idx < tree.size());
 
     auto &&node = tree[idx];
@@ -62,12 +62,12 @@ struct Tree {
   }
 
   template <Order TraversalOrder = Order::Pre, typename Fn>
-    requires std::invocable<Fn &, Node &>
-  auto walk(Fn &&callable) -> void;
+    requires std::invocable<Fn &, const Node &>
+  auto walk(Fn &&callable) const -> void;
 
   template <Order TraversalOrder, typename Fn>
-    requires std::invocable<Fn &, Node &> && (TraversalOrder == Order::Pre)
-  auto walk(Fn &&callable) -> void {
+    requires std::invocable<Fn &, const Node &> && (TraversalOrder == Order::Pre)
+  auto walk(Fn &&callable) const -> void {
     auto stack = std::stack<std::size_t>{};
     stack.push(0);
 
@@ -87,8 +87,8 @@ struct Tree {
   }
 
   template <Order TraversalOrder, typename Fn>
-    requires std::invocable<Fn &, Node &> && (TraversalOrder == Order::In)
-  auto walk(Fn &&callable) -> void {
+    requires std::invocable<Fn &, const Node &> && (TraversalOrder == Order::In)
+  auto walk(Fn &&callable) const -> void {
     auto stack = std::stack<std::size_t>{};
     std::size_t current_idx = 0;
 
@@ -106,8 +106,8 @@ struct Tree {
   }
 
   template <Order TraversalOrder, typename Fn>
-    requires std::invocable<Fn &, Node &> && (TraversalOrder == Order::Post)
-  auto walk(Fn &&callable) -> void {
+    requires std::invocable<Fn &, const Node &> && (TraversalOrder == Order::Post)
+  auto walk(Fn &&callable) const -> void {
     auto stack = std::stack<std::size_t>{};
     auto reversed_idx = std::vector<std::size_t>();
     reversed_idx.reserve(tree.size());
@@ -135,7 +135,7 @@ struct Tree {
 // NOLINTEND(misc-non-private-member-variables-in-classes)
 
 // NOLINTNEXTLINE(readability-function-size)
-auto construct(std::vector<uint32_t> const &arr) -> Tree {
+[[nodiscard]] auto construct(std::span<const uint32_t> arr) -> Tree {
   auto raw = std::vector<Node>();
   raw.reserve(arr.size());
 
@@ -163,15 +163,15 @@ auto construct(std::vector<uint32_t> const &arr) -> Tree {
   return Tree{.tree = std::move(raw)};
 }
 
-auto solve(std::vector<uint32_t> &arr) -> void {
+auto solve(std::span<const uint32_t> arr) -> void {
   if (arr.empty()) {
     return;
   }
 
   auto tree = construct(arr);
-  tree.walk<Order::Post>([&](Node &node) -> void { std::print("{} ", node.value); });
+  tree.walk<Order::Post>([](const Node &node) -> void { std::print("{} ", node.value); });
   std::println();
-  tree.walk<Order::In>([&](Node &node) -> void { std::print("{} ", node.value); });
+  tree.walk<Order::In>([](const Node &node) -> void { std::print("{} ", node.value); });
 }
 
 auto run([[maybe_unused]] std::span<char *> args) -> void {
@@ -180,8 +180,8 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
   std::cin >> n_len;
   auto arr = std::vector<uint32_t>(n_len);
 
-  for (std::size_t idx = 0; idx < n_len; ++idx) {
-    std::cin >> arr[idx];
+  for (auto &value : arr) {
+    std::cin >> value;
   }
   solve(arr);
 }

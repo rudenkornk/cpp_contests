@@ -82,9 +82,9 @@ public:
   [[nodiscard]] constexpr auto dist() const noexcept -> double { return d_; }
 };
 
-constexpr auto dist(point const &p1, point const &p2) noexcept -> double { return n(p1 - p2); }
+[[nodiscard]] constexpr auto dist(point const &p1, point const &p2) noexcept -> double { return n(p1 - p2); }
 
-constexpr auto complanar(Plane const &p1, Plane const &p2, double eps = kEpsMin) noexcept -> bool {
+[[nodiscard]] constexpr auto complanar(Plane const &p1, Plane const &p2, double eps = kEpsMin) noexcept -> bool {
   auto diff = n(cross(p1.normal(), p2.normal()));
   // diff is implicitly divided by normal length squared to get relative
   // difference Since normal is a unit vector, division is omitted
@@ -92,8 +92,8 @@ constexpr auto complanar(Plane const &p1, Plane const &p2, double eps = kEpsMin)
 }
 // Four points and a tolerance form the geometric predicate's natural interface.
 // NOLINTNEXTLINE(readability-function-size)
-constexpr auto complanar(point const &p1, point const &p2, point const &p3, point const &p4,
-                         double eps = kEpsMin) noexcept -> bool {
+[[nodiscard]] constexpr auto complanar(point const &p1, point const &p2, point const &p3, point const &p4,
+                                       double eps = kEpsMin) noexcept -> bool {
 
   auto v1 = p1 - p3;
   auto v2 = p2 - p3;
@@ -111,18 +111,18 @@ constexpr auto complanar(point const &p1, point const &p2, point const &p3, poin
   auto plane2 = Plane{p1, p2, p4};
   return complanar(plane1, plane2, eps);
 }
-constexpr auto complanar(Line const &l1, Line const &l2, double eps = kEpsMin) noexcept -> bool {
+[[nodiscard]] constexpr auto complanar(Line const &l1, Line const &l2, double eps = kEpsMin) noexcept -> bool {
   return complanar(l1.r0(), l1.r0() + l1.r(), l2.r0(), l2.r0() + l2.r(), eps);
 }
 
-constexpr auto parallel(Line const &l1, Line const &l2, double eps = kEpsMin) noexcept -> bool {
+[[nodiscard]] constexpr auto parallel(Line const &l1, Line const &l2, double eps = kEpsMin) noexcept -> bool {
   auto diff = n(cross(l1.r(), l2.r()));
   // diff is implicitly divided by normal length squared to get relative
   // difference Since normal is a unit vector, division is omitted
   return diff < eps;
 }
 
-constexpr auto complanar_intersection(Line const &p1, Line const &p2) noexcept -> std::optional<point> {
+[[nodiscard]] constexpr auto complanar_intersection(Line const &p1, Line const &p2) noexcept -> std::optional<point> {
   assert(complanar(p1, p2, kEpsMax));
   if (parallel(p1, p2)) {
     return std::nullopt;
@@ -152,7 +152,7 @@ constexpr auto complanar_intersection(Line const &p1, Line const &p2) noexcept -
   return point{};
 }
 
-constexpr auto intersection(Plane const &p1, Plane const &p2) noexcept -> std::optional<Line> {
+[[nodiscard]] constexpr auto intersection(Plane const &p1, Plane const &p2) noexcept -> std::optional<Line> {
   if (complanar(p1, p2)) {
     return std::nullopt;
   }
@@ -167,7 +167,8 @@ constexpr auto intersection(Plane const &p1, Plane const &p2) noexcept -> std::o
   return Line{r0, r};
 }
 
-constexpr auto intersection(Plane const &p1, Plane const &p2, Plane const &p3) noexcept -> std::optional<point> {
+[[nodiscard]] constexpr auto intersection(Plane const &p1, Plane const &p2, Plane const &p3) noexcept
+    -> std::optional<point> {
   if (complanar(point{}, p1.normal(), p2.normal(), p3.normal())) {
     return std::nullopt;
   }
@@ -176,7 +177,7 @@ constexpr auto intersection(Plane const &p1, Plane const &p2, Plane const &p3) n
   return inv(m) * point{p1.dist(), p2.dist(), p3.dist()};
 }
 
-constexpr auto complanar_intersection(Segment const &s, Line const &l) noexcept -> std::optional<point> {
+[[nodiscard]] constexpr auto complanar_intersection(Segment const &s, Line const &l) noexcept -> std::optional<point> {
   auto seg = s.line();
   assert(complanar(seg, l, kEpsMax));
   auto intersection = complanar_intersection(seg, l);
@@ -192,11 +193,12 @@ constexpr auto complanar_intersection(Segment const &s, Line const &l) noexcept 
   return std::nullopt;
 }
 
-constexpr auto complanar_intersection(Line const &l, Segment const &s) noexcept -> std::optional<point> {
+[[nodiscard]] constexpr auto complanar_intersection(Line const &l, Segment const &s) noexcept -> std::optional<point> {
   return complanar_intersection(s, l);
 }
 
-constexpr auto complanar_intersection(Segment const &s1, Segment const &s2) noexcept -> std::optional<point> {
+[[nodiscard]] constexpr auto complanar_intersection(Segment const &s1, Segment const &s2) noexcept
+    -> std::optional<point> {
   auto l1 = s1.line();
   auto l2 = s2.line();
   auto i1 = complanar_intersection(s1, l2);

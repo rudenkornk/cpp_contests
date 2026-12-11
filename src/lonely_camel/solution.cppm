@@ -86,7 +86,7 @@ template <std::size_t N> auto bfs(graph_type const &graph, e_size from, BFSWorks
   }
 }
 
-auto solve(graph_type const &graph, std::vector<Query> queries) -> std::vector<distance> {
+[[nodiscard]] auto solve(graph_type const &graph, std::span<const Query> queries) -> std::vector<distance> {
   auto indices = std::vector<e_size>(queries.size());
   std::ranges::iota(indices, 0);
   std::ranges::sort(indices, {}, [&](e_size idx) -> e_size { return queries[idx].from; });
@@ -137,7 +137,7 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
     --query.to;
   }
 
-  auto res = solve(graph, std::move(queries));
+  auto res = solve(graph, queries);
   for (auto dist : res) {
     if (dist == kInf) {
       std::println("-1");

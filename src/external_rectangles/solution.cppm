@@ -24,7 +24,7 @@ struct Rect {
   int32_t y1;
   int32_t y2;
 
-  auto normalize() noexcept -> void {
+  constexpr auto normalize() noexcept -> void {
     if (x1 > x2) {
       std::swap(x1, x2);
     }
@@ -48,11 +48,11 @@ struct Boundary {
 
 // std::set<Rect> is much more straightforward, but it is banned for this task.
 // NOLINTBEGIN(misc-non-private-member-variables-in-classes)
-struct SegmentTree {
+struct SegmentTree final {
   std::vector<bool> tree;
   std::size_t size;
 
-  auto set_active(std::size_t idx, bool active = true) -> void {
+  constexpr auto set_active(std::size_t idx, bool active = true) noexcept -> void {
     assert(idx < size);
     auto node = (tree.size() / 2) + idx;
     tree[node] = active;
@@ -62,13 +62,12 @@ struct SegmentTree {
     }
   }
 
-  [[nodiscard, maybe_unused]] auto is_active(std::size_t idx) const -> bool {
+  [[nodiscard, maybe_unused]] constexpr auto is_active(std::size_t idx) const noexcept -> bool {
     assert(idx < size);
     return tree[(tree.size() / 2) + idx];
   }
 
-  [[nodiscard]] auto last_active(std::size_t end) const -> std::optional<std::size_t> {
-    // This is magical method I do not understand, sorry.
+  [[nodiscard]] constexpr auto last_active(std::size_t end) const noexcept -> std::optional<std::size_t> {
     assert(end <= size);
     if (end == 0) {
       return std::nullopt;
@@ -77,6 +76,7 @@ struct SegmentTree {
     auto capacity = tree.size() / 2;
     auto node = capacity + end - 1;
 
+    // Walk left across subtrees until finding one with an active leaf.
     while (!tree[node]) {
       while (node > 1 && node % 2 == 0) {
         node /= 2;
@@ -89,6 +89,7 @@ struct SegmentTree {
       --node;
     }
 
+    // Descend to the rightmost active leaf in that subtree.
     while (node < capacity) {
       auto right = (2 * node) + 1;
       node = tree[right] ? right : right - 1;
@@ -99,7 +100,7 @@ struct SegmentTree {
 };
 // NOLINTEND(misc-non-private-member-variables-in-classes)
 
-auto solve(std::vector<Rect> const &rects) -> std::size_t {
+[[nodiscard]] constexpr auto solve(std::vector<Rect> const &rects) -> std::size_t {
   auto verts = rects;
   std::ranges::sort(verts, LowerCmp{});
 
@@ -139,12 +140,9 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
   std::cin >> n_len;
   auto arr = std::vector<Rect>(n_len);
 
-  for (std::size_t idx = 0; idx < n_len; ++idx) {
-    std::cin >> arr[idx].x1;
-    std::cin >> arr[idx].y1;
-    std::cin >> arr[idx].x2;
-    std::cin >> arr[idx].y2;
-    arr[idx].normalize();
+  for (auto &rect : arr) {
+    std::cin >> rect.x1 >> rect.y1 >> rect.x2 >> rect.y2;
+    rect.normalize();
   }
 
   std::println("{}", solve(arr));

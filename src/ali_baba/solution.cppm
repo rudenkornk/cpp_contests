@@ -31,7 +31,7 @@ auto constexpr kDebug = false;
 
 // NOLINTBEGIN(readability-function-size,
 // readability-function-cognitive-complexity)
-auto solve(std::span<Coin> coins) -> int32_t {
+[[nodiscard]] constexpr auto solve(std::span<Coin> coins) -> int32_t {
   // NOLINTEND(readability-function-size,
   // readability-function-cognitive-complexity)
   auto len = coins.size();
@@ -118,8 +118,8 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
   std::vector<Coin> coins(n_len);
 
-  for (std::size_t i = 0; i < n_len; ++i) {
-    std::cin >> coins[i].x >> coins[i].time;
+  for (auto &coin : coins) {
+    std::cin >> coin.x >> coin.time;
   }
   auto res = solve(coins);
   if (res == kMax) {

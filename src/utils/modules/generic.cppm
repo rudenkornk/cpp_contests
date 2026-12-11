@@ -51,7 +51,7 @@ inline auto size_to_string(std::size_t size) -> std::string {
   return std::format("{:.1f} {}", result, units[tier]);
 }
 
-template <std::size_t N> inline auto get_indices() -> std::array<std::size_t, N> {
+template <std::size_t N> [[nodiscard]] constexpr auto get_indices() noexcept -> std::array<std::size_t, N> {
   auto indices = std::array<std::size_t, N>();
   std::iota(indices.begin(), indices.end(), std::size_t{0});
   return indices;

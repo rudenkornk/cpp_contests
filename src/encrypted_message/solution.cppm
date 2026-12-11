@@ -40,7 +40,7 @@ struct Shift {
   node_size shift;
 };
 
-class Treap {
+class Treap final {
   node_index root_;
   std::vector<Node> nodes_;
 

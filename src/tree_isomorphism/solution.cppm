@@ -85,7 +85,7 @@ struct Result {
 }
 
 // NOLINTNEXTLINE(readability-function-cognitive-complexity, readability-function-size)
-auto invariant(tree const &input_tree) -> Result {
+[[nodiscard]] auto invariant(tree const &input_tree) -> Result {
   auto leaves = std::vector<city>{};
   auto degrees = std::vector<city>(input_tree.size());
   auto labels = std::vector<city>(input_tree.size());
@@ -167,7 +167,7 @@ auto invariant(tree const &input_tree) -> Result {
 }
 
 // NOLINTNEXTLINE(readability-function-size)
-auto isomorphism(Result const &x_result, tree const &x_tree, Result const &y_result, tree const &y_tree)
+[[nodiscard]] auto isomorphism(Result const &x_result, tree const &x_tree, Result const &y_result, tree const &y_tree)
     -> std::optional<std::vector<city>> {
   using std::swap;
   if (x_result.second_root.has_value() != y_result.second_root.has_value()) {

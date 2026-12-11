@@ -1,7 +1,5 @@
 module;
 
-#include <sys/types.h>
-
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
@@ -35,7 +33,7 @@ struct MaxQ {
   std::vector<MaxQEntry> entries;
 };
 
-auto max_q_add(MaxQ &max_q, MaxQEntry entry) -> MaxQEntry {
+[[nodiscard]] constexpr auto max_q_add(MaxQ &max_q, MaxQEntry entry) -> MaxQEntry {
   while (max_q.entries.size() > max_q.begin && max_q.entries.back().cost <= entry.cost) {
     max_q.entries.pop_back();
   }
@@ -47,7 +45,7 @@ auto max_q_add(MaxQ &max_q, MaxQEntry entry) -> MaxQEntry {
 }
 
 // NOLINTNEXTLINE(readability-function-size)
-auto solve(uint32_t s_size, std::span<Group> groups) -> uint64_t {
+[[nodiscard]] constexpr auto solve(uint32_t s_size, std::span<const Group> groups) -> uint64_t {
   using std::swap;
   auto current = std::vector<int64_t>(s_size + 1, 0);
   auto next = std::vector<int64_t>(s_size + 1, 0);
@@ -78,8 +76,8 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
 
   std::cin >> n_len >> s_size;
   std::vector<Group> arr(n_len);
-  for (std::size_t i = 0; i < n_len; ++i) {
-    std::cin >> arr[i].weight >> arr[i].cost >> arr[i].kount;
+  for (auto &group : arr) {
+    std::cin >> group.weight >> group.cost >> group.kount;
   }
   std::println("{}", solve(s_size, arr));
 }

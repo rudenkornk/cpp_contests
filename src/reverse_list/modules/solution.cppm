@@ -12,11 +12,11 @@ export namespace cpp_contests {
 template <typename T> struct ListNode final {
   T data;         // NOLINT(misc-non-private-member-variables-in-classes)
   ListNode *next; // NOLINT(misc-non-private-member-variables-in-classes)
-  ListNode(T data, ListNode *next) noexcept(std::is_nothrow_move_constructible_v<T>)
+  constexpr ListNode(T data, ListNode *next) noexcept(std::is_nothrow_move_constructible_v<T>)
       : data(std::move(data)), next(next) {}
 };
 
-template <typename T> auto reverse_list(ListNode<T> *head) noexcept -> ListNode<T> * {
+template <typename T> [[nodiscard]] constexpr auto reverse_list(ListNode<T> *head) noexcept -> ListNode<T> * {
   ListNode<T> *new_head = nullptr;
   while (head) {
     ListNode<T> *const next = head->next;

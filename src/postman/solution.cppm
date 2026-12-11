@@ -19,7 +19,7 @@ namespace {
 using value_type = unsigned int;
 using container_type = std::vector<value_type>;
 
-auto sift_up(std::span<value_type> arr, std::size_t idx) -> void {
+constexpr auto sift_up(std::span<value_type> arr, std::size_t idx) noexcept -> void {
   using std::swap;
   while (idx > 0) {
     auto parent = (idx - 1) / 2;
@@ -31,7 +31,7 @@ auto sift_up(std::span<value_type> arr, std::size_t idx) -> void {
   }
 }
 
-auto sift_down(std::span<value_type> arr, std::size_t idx) -> void {
+constexpr auto sift_down(std::span<value_type> arr, std::size_t idx) noexcept -> void {
   using std::swap;
   const auto len = arr.size();
 
@@ -51,7 +51,7 @@ auto sift_down(std::span<value_type> arr, std::size_t idx) -> void {
   }
 }
 
-auto make_heap(std::span<value_type> arr) -> void {
+constexpr auto make_heap(std::span<value_type> arr) noexcept -> void {
   auto idx = arr.size() / 2;
   while (idx > 0) {
     --idx;
@@ -59,12 +59,12 @@ auto make_heap(std::span<value_type> arr) -> void {
   }
 }
 
-auto push_heap(container_type &arr, value_type value) -> void {
+[[maybe_unused]] constexpr auto push_heap(container_type &arr, value_type value) -> void {
   arr.push_back(value);
   sift_up(arr, arr.size() - 1);
 }
 
-auto pop_heap(container_type &arr) -> void {
+[[maybe_unused]] constexpr auto pop_heap(container_type &arr) noexcept -> void {
   assert(!arr.empty());
   using std::swap;
   swap(arr.front(), arr.back());
@@ -74,7 +74,7 @@ auto pop_heap(container_type &arr) -> void {
   }
 }
 
-auto insertion_sort(std::span<value_type> arr) -> void {
+constexpr auto insertion_sort(std::span<value_type> arr) noexcept -> void {
   auto len = arr.size();
   for (std::size_t i = 0; i < len; ++i) {
     auto el = arr[i];
@@ -89,7 +89,7 @@ auto insertion_sort(std::span<value_type> arr) -> void {
   }
 }
 
-auto heap_sort(std::span<value_type> arr) -> void {
+[[maybe_unused]] constexpr auto heap_sort(std::span<value_type> arr) noexcept -> void {
   make_heap(arr);
   using std::swap;
   for (auto heap_size = arr.size(); heap_size > 1; --heap_size) {
@@ -98,7 +98,7 @@ auto heap_sort(std::span<value_type> arr) -> void {
   }
 }
 
-auto pivot(std::span<value_type> arr) -> value_type {
+[[nodiscard]] constexpr auto pivot(std::span<const value_type> arr) noexcept -> value_type {
   using std::swap;
 
   auto left = arr.front();
@@ -117,7 +117,7 @@ auto pivot(std::span<value_type> arr) -> value_type {
   return middle;
 }
 
-auto partition(std::span<value_type> arr, value_type pivot_value) -> std::size_t {
+[[nodiscard]] constexpr auto partition(std::span<value_type> arr, value_type pivot_value) noexcept -> std::size_t {
   using std::swap;
   std::size_t lhs = 0;
   if (arr.empty()) {
@@ -142,7 +142,7 @@ auto partition(std::span<value_type> arr, value_type pivot_value) -> std::size_t
 }
 
 auto constexpr kInsertionSortLimit = 64;
-auto quick_sort(std::span<value_type> arr) -> void { // NOLINT(misc-no-recursion)
+[[maybe_unused]] constexpr auto quick_sort(std::span<value_type> arr) noexcept -> void { // NOLINT(misc-no-recursion)
   using std::swap;
   while (arr.size() > 1) {
     if (arr.size() <= kInsertionSortLimit) {
@@ -162,7 +162,8 @@ auto quick_sort(std::span<value_type> arr) -> void { // NOLINT(misc-no-recursion
 }
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-auto counting_byte_sort(std::span<value_type> src, std::span<value_type> dst, std::uint8_t byte) -> void {
+constexpr auto counting_byte_sort(std::span<const value_type> src, std::span<value_type> dst, std::uint8_t byte)
+    -> void {
   auto constexpr bits = 8U;
   auto constexpr buckets = 1U << bits;
   auto counts = std::array<std::size_t, buckets>{};
@@ -182,7 +183,7 @@ auto counting_byte_sort(std::span<value_type> src, std::span<value_type> dst, st
   }
 }
 
-auto radix_sort(container_type &arr) -> void {
+constexpr auto radix_sort(container_type &arr) -> void {
   auto constexpr bytes = sizeof(value_type);
   auto buf = container_type(arr.size());
   for (std::uint8_t byte = 0; byte < bytes; ++byte) {
@@ -191,7 +192,7 @@ auto radix_sort(container_type &arr) -> void {
   }
 }
 
-auto solve(container_type &nums) -> std::uint64_t {
+[[nodiscard]] constexpr auto solve(container_type &nums) -> std::uint64_t {
   radix_sort(nums);
   std::uint64_t result = 0;
   auto len = nums.size();
@@ -203,7 +204,7 @@ auto solve(container_type &nums) -> std::uint64_t {
 }
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-auto generate_arr(std::size_t n_len, value_type a_param, value_type b_param) -> container_type {
+[[nodiscard]] constexpr auto generate_arr(std::size_t n_len, value_type a_param, value_type b_param) -> container_type {
   auto constexpr shift = 8U;
   auto nums = container_type{};
   nums.reserve(n_len);
@@ -228,12 +229,6 @@ auto run([[maybe_unused]] std::span<char *> args) -> void {
   auto arr = generate_arr(n_len, a_param, b_param);
   auto ans = solve(arr);
   std::println("{}", ans);
-
-  auto dummy = container_type{};
-  heap_sort(dummy);
-  push_heap(dummy, 0);
-  pop_heap(dummy);
-  quick_sort(dummy);
 }
 
 } // namespace
