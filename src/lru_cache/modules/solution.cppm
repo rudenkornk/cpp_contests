@@ -4,9 +4,10 @@ module;
 #include <concepts>
 #include <cstddef>
 #include <functional>
+#include <iterator>
 #include <list>
+#include <span>
 #include <unordered_map>
-#include <vector>
 
 export module lru_cache;
 
@@ -33,8 +34,8 @@ public:
   ~LRUCache() = default;
 
   auto lookup_update(Key const &key) -> Value {
-    if (key_positions_.contains(key)) {
-      keys_.splice(key_positions_.at(key), keys_, std::next(key_positions_.at(key)), keys_.end());
+    if (auto it = key_positions_.find(key); it != key_positions_.end()) {
+      keys_.splice(keys_.end(), keys_, it->second);
       return data_.at(key);
     }
 
@@ -52,8 +53,8 @@ public:
   }
 };
 
-inline auto lru_hits(std::vector<int> const &elements, std::size_t max_size_in_bytes, std::size_t value_size_in_bytes)
-    -> std::size_t {
+[[nodiscard]] inline auto lru_hits(std::span<const int> elements, std::size_t max_size_in_bytes,
+                                   std::size_t value_size_in_bytes) -> std::size_t {
   std::size_t misses{0};
   auto load = [&misses](int) -> int {
     ++misses;

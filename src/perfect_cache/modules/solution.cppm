@@ -2,7 +2,9 @@ module;
 
 #include <cassert>
 #include <cstddef>
+#include <ranges>
 #include <set>
+#include <span>
 #include <tuple>
 #include <unordered_map>
 #include <vector>
@@ -24,44 +26,39 @@ struct KeyNextposCompare {
   }
 };
 
-auto perfect_cache( // NOLINT(readability-function-cognitive-complexity)
-    std::vector<key_type> const &keys, std::size_t max_size_in_bytes, std::size_t value_size_in_bytes) -> std::size_t {
+[[nodiscard]] auto perfect_cache(std::span<const key_type> keys, std::size_t max_size_in_bytes,
+                                 std::size_t value_size_in_bytes) -> std::size_t {
   std::size_t const max_length = max_size_in_bytes / (value_size_in_bytes + sizeof(key_type));
   if (max_length == 0) {
     return 0;
   }
 
   std::unordered_map<key_type, std::vector<std::size_t>> positions{};
-  for (std::size_t i = 0, end = keys.size(); i != end; ++i) {
-    auto index = keys.size() - i - 1;
-    auto &&key = keys[index];
-    if (positions.contains(key)) {
-      positions.at(key).push_back(index);
-    } else {
-      positions.emplace(key, std::vector<std::size_t>{index});
-    }
+  for (auto index : std::views::iota(std::size_t{0}, keys.size()) | std::views::reverse) {
+    positions[keys[index]].push_back(index);
   }
 
-  std::set<KeyNextpos, KeyNextposCompare> fartherst_keys{};
+  std::set<KeyNextpos, KeyNextposCompare> farthest_keys{};
 
-  std::unordered_map<key_type, decltype(fartherst_keys)::const_iterator> cache{};
+  std::unordered_map<key_type, decltype(farthest_keys)::const_iterator> cache{};
   cache.reserve(max_length);
   std::size_t hits{0};
   for (auto &&key : keys) {
-    positions.at(key).pop_back();
-    if (cache.contains(key)) {
+    auto &key_positions = positions.at(key);
+    key_positions.pop_back();
+    if (auto it = cache.find(key); it != cache.end()) {
       ++hits;
-      fartherst_keys.erase(cache.at(key));
+      farthest_keys.erase(it->second);
     }
 
-    auto const nextpos = positions.at(key).empty() ? keys.size() : positions.at(key).back();
-    auto const res = fartherst_keys.insert({.key = key, .nextpos = nextpos});
+    auto const nextpos = key_positions.empty() ? keys.size() : key_positions.back();
+    auto const res = farthest_keys.insert({.key = key, .nextpos = nextpos});
     assert(res.second);
     cache.insert_or_assign(key, res.first);
     if (cache.size() > max_length) {
       assert(cache.size() == max_length + 1);
-      auto const erase_key = fartherst_keys.begin()->key;
-      fartherst_keys.erase(fartherst_keys.begin());
+      auto const erase_key = farthest_keys.begin()->key;
+      farthest_keys.erase(farthest_keys.begin());
       cache.erase(erase_key);
     }
   }

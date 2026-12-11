@@ -4,11 +4,12 @@ module;
 #include <concepts>
 #include <cstddef>
 #include <functional>
+#include <iterator>
 #include <list>
 #include <queue>
+#include <span>
 #include <unordered_map>
 #include <unordered_set>
-#include <vector>
 
 export module two_queue_cache;
 
@@ -24,9 +25,7 @@ template <typename Key, typename Value, std::invocable<Key> Load> class TwoQueue
   static constexpr double kHotRatio = 1 - kColdInRatio;
 
   Load load_;
-  std::size_t max_size_;
   static constexpr std::size_t kKeySize = sizeof(Key);
-  std::size_t value_size_;
   std::size_t max_length_;
   std::size_t cold_in_max_length_;
   std::size_t cold_out_max_length_;
@@ -42,8 +41,9 @@ template <typename Key, typename Value, std::invocable<Key> Load> class TwoQueue
 public:
   // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   TwoQueueCache(Load const &load, std::size_t max_size_in_bytes, std::size_t override_value_size = sizeof(Value))
-      : load_(load), max_size_(max_size_in_bytes), value_size_(override_value_size),
-        max_length_(static_cast<std::size_t>(max_size_ / (value_size_ + (kKeySize * (1 + kColdOutRatio))))),
+      : load_(load), max_length_(static_cast<std::size_t>(
+                         static_cast<double>(max_size_in_bytes) /
+                         (static_cast<double>(override_value_size) + (kKeySize * (1 + kColdOutRatio))))),
         cold_in_max_length_(static_cast<std::size_t>(max_length_ * kColdInRatio)),
         cold_out_max_length_(static_cast<std::size_t>(max_length_ * kColdOutRatio)),
         hot_max_length_(max_length_ - cold_in_max_length_) {}
@@ -57,14 +57,14 @@ public:
   ~TwoQueueCache() = default;
 
   auto lookup_update(Key const &key) -> Value {
-    if (hot_positions_.contains(key)) {
-      touch_hot(key);
+    if (auto it = hot_positions_.find(key); it != hot_positions_.end()) {
+      hot_.splice(hot_.end(), hot_, it->second);
       return data_.at(key);
     }
 
     // key in cold_in_ bucket
-    if (data_.contains(key)) {
-      return data_.at(key);
+    if (auto it = data_.find(key); it != data_.end()) {
+      return it->second;
     }
 
     Value value = load_and_allocate(key);
@@ -79,10 +79,6 @@ public:
   }
 
 private:
-  void touch_hot(Key const &key) {
-    auto &&pos = hot_positions_.at(key);
-    hot_.splice(pos, hot_, std::next(pos), hot_.end());
-  }
   auto load_and_allocate(Key const &key) -> Value {
     assert(!data_.contains(key));
     Value value = std::invoke(load_, key);
@@ -126,8 +122,8 @@ private:
   }
 };
 
-inline auto two_queue_hits(std::vector<int> const &elements, std::size_t max_size_in_bytes, std::size_t value_size)
-    -> std::size_t {
+[[nodiscard]] inline auto two_queue_hits(std::span<const int> elements, std::size_t max_size_in_bytes,
+                                         std::size_t value_size) -> std::size_t {
   std::size_t misses{0};
   auto load = [&misses](int) -> int {
     ++misses;

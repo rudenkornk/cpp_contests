@@ -1,28 +1,30 @@
 module;
 
+#include <cassert>
 #include <cstddef>
+#include <ranges>
 #include <set>
+#include <span>
 #include <vector>
 
 export module k_max;
 
 export namespace cpp_contests {
 
-auto k_max(std::vector<int> const &nums,
-           // NOLINTNEXTLINE(readability-identifier-length)
-           std::size_t k) -> std::vector<int> {
-  // O(n) memory, O(n * log(k)) time
+[[nodiscard]] auto k_max(std::span<const int> nums,
+                         // NOLINTNEXTLINE(readability-identifier-length)
+                         std::size_t k) -> std::vector<int> {
+  assert(k > 0 && k <= nums.size());
+  // O(k) auxiliary memory, O(n * log(k)) time.
   std::vector<int> result{};
   result.reserve(nums.size() + 1 - k);
   std::multiset<int> window{};
-  for (std::size_t i = 0; i != k; ++i) {
-    window.insert(nums[i]);
-  }
+  window.insert_range(nums.first(k));
 
   result.push_back(*window.rbegin());
-  for (std::size_t i = 1; i != nums.size() + 1 - k; ++i) {
-    window.erase(window.find(nums[i - 1]));
-    window.insert(nums[k + i - 1]);
+  for (auto [outgoing, incoming] : std::views::zip(nums, nums.subspan(k))) {
+    window.erase(window.find(outgoing));
+    window.insert(incoming);
     result.push_back(*window.rbegin());
   }
   return result;
