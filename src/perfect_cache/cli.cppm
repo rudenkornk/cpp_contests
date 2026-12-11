@@ -17,18 +17,10 @@ auto run() -> int {
 
   std::cin.exceptions(std::ios_base::failbit);
 
-  try {
-    std::cin >> cache_length;
-    std::cin >> n_elements;
-    elements.reserve(n_elements);
-    for (std::size_t i = 0; i < n_elements; ++i) {
-      int n_el = 0;
-      std::cin >> n_el;
-      elements.push_back(n_el);
-    }
-  } catch (std::ios_base::failure const &e) {
-    std::println("Incorrect input!");
-    std::println("{}", e.what());
+  std::cin >> cache_length >> n_elements;
+  elements.resize(n_elements);
+  for (auto &element : elements) {
+    std::cin >> element;
   }
 
   auto lru = cpp_contests::perfect_cache(elements, cache_length * sizeof(int), 0);
