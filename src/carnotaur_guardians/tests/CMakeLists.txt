@@ -1,0 +1,11 @@
+add_executable(carnotaur_guardians_tests)
+target_sources(carnotaur_guardians_tests PRIVATE test.cpp)
+
+target_link_libraries(carnotaur_guardians_tests PRIVATE utils)
+target_link_libraries(carnotaur_guardians_tests PRIVATE Boost::headers)
+add_dependencies(carnotaur_guardians_tests carnotaur_guardians_cli)
+
+target_allow_instrumentation(carnotaur_guardians_tests)
+target_allow_coding_standards(carnotaur_guardians_tests)
+
+add_tests(carnotaur_guardians_tests)
