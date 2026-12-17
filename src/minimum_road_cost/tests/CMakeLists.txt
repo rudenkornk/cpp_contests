@@ -1,0 +1,11 @@
+add_executable(minimum_road_cost_tests)
+target_sources(minimum_road_cost_tests PRIVATE test.cpp)
+
+target_link_libraries(minimum_road_cost_tests PRIVATE utils)
+target_link_libraries(minimum_road_cost_tests PRIVATE Boost::headers)
+add_dependencies(minimum_road_cost_tests minimum_road_cost_cli)
+
+target_allow_instrumentation(minimum_road_cost_tests)
+target_allow_coding_standards(minimum_road_cost_tests)
+
+add_tests(minimum_road_cost_tests)
