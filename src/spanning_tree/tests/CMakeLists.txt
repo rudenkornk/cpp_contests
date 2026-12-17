@@ -1,0 +1,11 @@
+add_executable(spanning_tree_tests)
+target_sources(spanning_tree_tests PRIVATE test.cpp)
+
+target_link_libraries(spanning_tree_tests PRIVATE utils)
+target_link_libraries(spanning_tree_tests PRIVATE Boost::headers)
+add_dependencies(spanning_tree_tests spanning_tree_cli)
+
+target_allow_instrumentation(spanning_tree_tests)
+target_allow_coding_standards(spanning_tree_tests)
+
+add_tests(spanning_tree_tests)
