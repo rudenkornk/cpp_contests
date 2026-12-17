@@ -1,0 +1,11 @@
+add_executable(maximum_company_size_tests)
+target_sources(maximum_company_size_tests PRIVATE test.cpp)
+
+target_link_libraries(maximum_company_size_tests PRIVATE utils)
+target_link_libraries(maximum_company_size_tests PRIVATE Boost::headers)
+add_dependencies(maximum_company_size_tests maximum_company_size_cli)
+
+target_allow_instrumentation(maximum_company_size_tests)
+target_allow_coding_standards(maximum_company_size_tests)
+
+add_tests(maximum_company_size_tests)
